@@ -97,6 +97,10 @@ export class HaulingDataStore {
   private locationsFile: LocationsFile | null = null;
   /** lowercased display name -> ship class, for resolving a name the player picked. */
   private shipByName = new Map<string, string>();
+  /** lowercased class -> class. 🔑 CIG changes a class name's CASE between builds:
+   *  `ARGO_MPUV_1T` became `argo_mpuv_1t` in 5.0.0-PTU.13340069, so an exact-key lookup with
+   *  the other build's spelling (the log's, or a saved pick) silently found no hull. */
+  private shipByClassLower = new Map<string, string>();
 
   constructor(dataDir: string) {
     this.dataDir = dataDir;
@@ -117,7 +121,9 @@ export class HaulingDataStore {
     this.ordersFile = this.read<OrdersFile>("hauling-orders.json");
     this.locationsFile = this.read<LocationsFile>("locations.json");
     this.shipByName.clear();
+    this.shipByClassLower.clear();
     for (const [cls, s] of Object.entries(this.shipsFile?.ships ?? {})) {
+      if (!this.shipByClassLower.has(cls.toLowerCase())) this.shipByClassLower.set(cls.toLowerCase(), cls);
       // 🔑 First writer wins. Many hulls share a display name — "RSI Polaris" is also the
       // name of four AI variants — and the base class is emitted first, so keeping the
       // first match resolves a picked name to the flyable hull rather than a decoy.
@@ -152,7 +158,7 @@ export class HaulingDataStore {
     if (!classOrName || !this.shipsFile) return null;
     const direct = this.shipsFile.ships[classOrName];
     if (direct) return direct;
-    const cls = this.shipByName.get(classOrName.toLowerCase());
+    const cls = this.shipByClassLower.get(classOrName.toLowerCase()) ?? this.shipByName.get(classOrName.toLowerCase());
     return cls ? this.shipsFile.ships[cls] ?? null : null;
   }
 

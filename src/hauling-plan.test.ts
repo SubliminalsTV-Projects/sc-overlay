@@ -748,6 +748,15 @@ check("an empty board quotes no rate at all",
   check("...and 10 x 32 + 4 x 16 + 8 x 2 fills all 400", full.fits && full.unplaced.length === 0, `${full.unplaced.length} left`);
 }
 
+// 🔑 A class name's CASE is not stable across builds: 5.0.0-PTU.13340069 emits `argo_mpuv_1t`
+// where 4.10.3 said `ARGO_MPUV_1T`. The lookup must not care which build's spelling it is given.
+{
+  const exact = data.ship("RSI_Constellation_Mk5_Centaurus");
+  check("a class looked up in another case resolves to the same hull",
+    !!exact && data.ship("rsi_constellation_mk5_centaurus") === exact && data.ship("RSI_CONSTELLATION_MK5_CENTAURUS") === exact,
+    String(data.ship("rsi_constellation_mk5_centaurus")?.className));
+}
+
 // The bundle really is on disk where the server will look for it.
 check("the shipped orders file is the schema this module reads",
   JSON.parse(readFileSync(join(DATA_DIR, "hauling-orders.json"), "utf8")).schema === "sc-hauling-orders/1");
