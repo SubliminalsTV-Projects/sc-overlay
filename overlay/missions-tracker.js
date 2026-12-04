@@ -801,13 +801,13 @@
   // "what percent gets you what loot". Its per-tier collapse state (`evOpen`) went with it.
 
   /**
-   * "You are on a test server and your blueprints are NOT being recorded."
+   * "You are on a test server: your unlocks are kept on this PC only, and nothing is sent."
    *
    * 🔑 Driven by `v.envIsLive`, which the tracker copies straight off the same `isLiveEnv` the
    * gating uses — so the badge cannot claim one thing while the recorder does another.
-   * 🔴 NOT derived from `v.patch`. That string is the DATASET label and currently reads
-   * "4.10.0-PTU.12479687" purely because the bundled 4.10 data was extracted from PTU; on a real
-   * LIVE 4.10 build it would still say PTU, and a badge keyed on it would tell live players their
+   * 🔴 NOT derived from `v.patch`. That string is the DATASET label: it once read
+   * "4.10.0-PTU.12479687" purely because the bundled 4.10 data was extracted from PTU, and on a
+   * real LIVE 4.10 build it still said PTU. A badge keyed on it would tell live players their
    * progress was being thrown away.
    * 🔑 A null env is LIVE and shows nothing — attaching mid-session with no header is the common
    * case, and crying wolf there is worse than staying quiet.

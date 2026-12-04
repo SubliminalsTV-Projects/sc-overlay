@@ -760,10 +760,10 @@ export interface TrackedView {
    * `"TECH-PREVIEW"`, `"EPTU"` — or null when no header has been seen this session.
    *
    * 🔴 **THE LOG HEADER IS THE ONLY TRUTH HERE. Never derive this from `patch`.** That string is
-   * the DATASET label: it currently reads `4.10.0-PTU.12479687` because the bundled 4.10 dataset
-   * was built from a PTU extraction, and it would keep saying PTU on a genuinely LIVE 4.10 build
-   * until someone builds a live dataset. Reading the environment off it would tell live players
-   * their progress is not counting.
+   * the DATASET label: it once read `4.10.0-PTU.12479687` because the bundled 4.10 dataset was
+   * built from a PTU extraction, and it kept saying PTU on a genuinely LIVE 4.10 build until a live
+   * dataset was built. Reading the environment off it would tell live players their progress is
+   * not counting.
    */
   logEnv: string | null;
   /**
