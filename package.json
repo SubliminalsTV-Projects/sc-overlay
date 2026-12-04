@@ -35,6 +35,7 @@
     "test:localization": "tsx src/localization.test.ts",
     "test:logenv": "tsx src/log-env.test.ts",
     "test:ptumode": "tsx src/ptu-mode.test.ts",
+    "test:ptunopollution": "tsx src/ptu-nopollution.test.ts",
     "test:datasetflip": "tsx src/dataset-flip.test.ts",
     "test:mining": "tsx src/mining-debris.test.ts",
     "test:report": "tsx src/report-blueprints.test.ts",
@@ -105,7 +106,8 @@
     "control:jauditui": "node tools/control-jauditui.mjs",
     "control:locfix": "node tools/control-locfix.mjs",
     "control:logsharefault": "node tools/control-logsharefault.mjs",
-    "control:widgethotkey": "node tools/control-widgethotkey.cjs"
+    "control:widgethotkey": "node tools/control-widgethotkey.cjs",
+    "control:ptunopollution": "node tools/control-ptunopollution.mjs"
   },
   "dependencies": {
     "@gutenye/ocr-node": "^1.4.8",
