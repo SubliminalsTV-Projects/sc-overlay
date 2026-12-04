@@ -678,8 +678,9 @@ check("an empty board quotes no rate at all",
 // two 4x16x4 bays plus a lift whose own loadout carries a 6x12x2 grid.
 {
   const raw = JSON.parse(readFileSync(join(DATA_DIR, "ships.json"), "utf8"));
-  check("ships.json alone has no Galaxy (or the merge checks below are free)",
-    !raw.ships.RSI_Galaxy, String(Object.keys(raw.ships).length));
+  // Since 4.10.3 build-ships.mjs emits a Galaxy of its own, but without the module (500 SCU).
+  check("ships.json alone has no 720 SCU Galaxy (or the merge checks below are free)",
+    raw.ships.RSI_Galaxy?.totalScu !== 720, String(raw.ships.RSI_Galaxy?.totalScu));
   const gx = data.ship("RSI_Galaxy");
   check("the Galaxy is a hull, 720 SCU with the cargo module", gx?.totalScu === 720, String(gx?.totalScu));
   const shape = (gx?.grids ?? []).map((g) => `${g.w}x${g.l}x${g.h}:${g.maxBox?.x}x${g.maxBox?.y}x${g.maxBox?.z}`).join(",");
@@ -691,7 +692,7 @@ check("an empty board quotes no rate at all",
     lift.length === 1 && liftScu === 144 && (gx?.totalScu ?? 0) - liftScu === 576, `${liftScu}`);
   const extra = JSON.parse(readFileSync(join(DATA_DIR, "ships-extra.json"), "utf8"));
   check("...and the merge kept every ships.json hull",
-    data.counts().ships === Object.keys(raw.ships).length + Object.keys(extra.ships).length,
+    data.counts().ships === new Set([...Object.keys(raw.ships), ...Object.keys(extra.ships)]).size,
     String(data.counts().ships));
   check("its display name resolves to the class",
     data.ship("RSI Galaxy (Cargo Module)")?.className === "RSI_Galaxy",
@@ -724,8 +725,11 @@ check("an empty board quotes no rate at all",
 // last 1-cell strip only takes 2 SCU boxes or smaller.
 {
   const raw = JSON.parse(readFileSync(join(DATA_DIR, "ships.json"), "utf8"));
-  check("ships.json alone has no Anvil Liberator (or the checks below are free)",
-    !raw.ships.ANVL_Liberator, Object.keys(raw.ships).filter((k) => /liberator/i.test(k)).join(","));
+  // Since 4.10.3 build-ships.mjs emits the Liberator too, under its own port names; the
+  // hardpoint_* names asserted below only come from ships-extra.json, so the merge must win.
+  check("ships.json alone has no hardpoint-named Liberator (or the checks below are free)",
+    !(raw.ships.ANVL_Liberator?.grids ?? []).some((g: { port?: string }) => String(g.port).startsWith("hardpoint_")),
+    (raw.ships.ANVL_Liberator?.grids ?? []).map((g: { port?: string }) => g.port).join(","));
   const lib = data.ship("ANVL_Liberator");
   const shape = (lib?.grids ?? []).map((g) => `${g.port}:${g.w}x${g.l}x${g.h}:${g.maxBox?.x}x${g.maxBox?.y}x${g.maxBox?.z}`).join(",");
   check("the Liberator is 400 SCU in three grids, with their box caps",
