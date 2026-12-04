@@ -190,6 +190,8 @@ async function runScenario(env: "PTU" | "PUB", port: number): Promise<Result> {
   }
 }
 
+/** Battaglia rep the tracker credited locally (repWitnessed is keyed by giver). */
+const repOf = (collected: string): number => { try { return JSON.parse(collected).repWitnessed?.["Recco Battaglia"]?.sum ?? 0; } catch { return -1; } };
 const writes = (r: Result) => r.reqs.filter((q) => q.method !== "GET" && q.method !== "HEAD");
 const describe = (qs: Req[]) => qs.map((q) => `${q.method} ${q.path.split("?")[0]}`).join(", ") || "(none)";
 
@@ -216,6 +218,7 @@ async function main(): Promise<void> {
     check("LIVE: the event-reward answer reached the fake site", w.some((q) => q.path.startsWith("/api/sc/event-reward")), describe(w));
     check("LIVE: the blueprint is in the LIVE collection", live.collected.includes(`"${BP}"`));
     check("LIVE: the fabricator tick was accepted", live.fabSeen.status === 200 && !live.fabSeen.body.includes("test-server"), live.fabSeen.body);
+    check("LIVE: the mission raised the local reputation estimate", repOf(live.collected) > 0, `sum ${repOf(live.collected)}`);
   }
 
   console.log("\nPTU run");
@@ -235,10 +238,9 @@ async function main(): Promise<void> {
   check("PTU: the mission report was refused, not stored", ptu.feedbackPost.status === 409 && !ptu.feedbackStore.includes(MISSION_KEY), `${ptu.feedbackPost.status} ${ptu.feedbackPost.body}`);
   check("PTU: the fabricator 'I own this' tick was refused", ptu.fabSeen.body.includes("test-server"), ptu.fabSeen.body);
 
-  // Local, not uploaded, and kept on PTU on purpose (Sub's 2026-12-04 ruling: "only uploads switch
-  // off"). Reported so the honest list stays honest; not graded.
-  const rep = (s: string) => { try { return JSON.stringify(JSON.parse(s).repWitnessed ?? {}); } catch { return "?"; } };
-  note(`local reputation estimate after the PTU run (never uploaded): ${rep(ptu.collected)}`);
+  // Sub, 2026-12-04: reputation earned on a test server is not LIVE standing, so the local estimate
+  // must not move. (The LIVE control above proves the same mission DOES credit it there.)
+  check("PTU: the mission did not raise the LIVE reputation estimate", repOf(ptu.collected) === 0, `sum ${repOf(ptu.collected)}`);
 
   if (failures) {
     console.log(`\n--- sidecar log (PTU), last lines ---\n${ptu.sidecarLog.split("\n").slice(-25).join("\n")}`);

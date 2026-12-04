@@ -49,6 +49,14 @@ const CONTROLS = [
     mutant: "        // (control C3: PTU routing removed)",
     expect: ["PTU: the blueprint is NOT in the LIVE collection file"],
   },
+  {
+    id: "C4",
+    what: "a PTU completion credits the LIVE reputation estimate again",
+    file: "src/missions.ts",
+    anchor: "    if (this.isLiveEnv) {",
+    mutant: "    if (true) {",
+    expect: ["PTU: the mission did not raise the LIVE reputation estimate"],
+  },
 ];
 
 const originals = new Map();

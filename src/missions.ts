@@ -2441,11 +2441,18 @@ export class MissionTracker extends EventEmitter {
     // handler) — good enough to draw a merged pool, but for rep it would silently pick one
     // variant's award out of several that differ. The title index is the right answer there:
     // it collapses same-title variants to the MIN, which under-claims instead of guessing.
-    this.accrueForCompletion(
-      missionId,
-      title ?? info?.title ?? null,
-      info?.ambiguous ? null : info?.contractKey ?? null,
-    );
+    //
+    // PTU MODE (Sub, 2026-12-04): reputation earned on a test server is not your LIVE standing,
+    // so a PTU completion credits nothing. Gated HERE rather than inside accrueForCompletion,
+    // because "Verify from logs" also calls it and must still rebuild from your LIVE logs while
+    // the game happens to be on the PTU (that rebuild already skips non-LIVE logs itself).
+    if (this.isLiveEnv) {
+      this.accrueForCompletion(
+        missionId,
+        title ?? info?.title ?? null,
+        info?.ambiguous ? null : info?.contractKey ?? null,
+      );
+    }
     this.forcedBlueprints = null; // a new completion never inherits the last one's dev override
     this.completion = {
       missionId,
