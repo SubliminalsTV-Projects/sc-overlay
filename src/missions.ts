@@ -22,6 +22,7 @@ import { BlueprintDetailStore, type BlueprintDetail } from "./blueprint-detail.j
 import { Phrasebook, type PhrasebookInfo } from "./localization.js";
 import { normRep, repFloorForRank } from "./rep-page.js";
 import type { SyncSource } from "./sync.js";
+import { RE_ENV, isLiveEnvTag, compareFamily } from "./game-env.js";
 import {
   tiersCrossed, receiptForCrossing, candidateForTier, isPromptDue, shouldAsk,
   RECEIPT_WINDOW_MS, PROMPT_DWELL_MS,
@@ -616,7 +617,9 @@ export interface Dataset {
  *  a site-side hand-tick is a claim, a fabricator confirmation is a claim BACKED BY a
  *  screen the player was looking at. Telling them apart is what makes the "this item is
  *  never in anyone's logs" analysis trustworthy. */
-export type BlueprintSource = "in-game" | "manual" | "fab" | "default" | null;
+/** "ptu" = received on the test server being read right now. Display only: it never reaches
+ *  sync, which builds its list from `observed`/`fabOwned`/`overrides`, not from this. */
+export type BlueprintSource = "in-game" | "manual" | "fab" | "default" | "ptu" | null;
 
 export interface BlueprintStatus {
   name: string;
@@ -773,6 +776,9 @@ export interface TrackedView {
    * they drift.
    */
   envIsLive: boolean;
+  /** Blueprints received on the test server being read right now, kept on this PC only (never
+   *  synced, never in the real collection). 0 on LIVE. See `ptuUnlocks`. */
+  ptuUnlockCount: number;
   contractKey: string | null;
   title: string | null;
   generator: string | null;
@@ -857,7 +863,7 @@ export interface TrackedView {
    *  "Blueprint Received" pop card — shown regardless of which mission is displayed, so a
    *  receipt is never missed when it lands on a same-named mission you aren't viewing.
    *  null until a blueprint is received live this session. `at` = the log receipt time. */
-  justReceived: (BlueprintReward & { at: string }) | null;
+  justReceived: (BlueprintReward & { at: string; ptu?: boolean }) | null;
   /**
    * Blueprints the log recorded that we could not place — the raw string the game wrote,
    * newest first — plus whether a modified language file is what is doing the renaming.
@@ -1416,7 +1422,7 @@ export class MissionTracker extends EventEmitter {
   /** Whether receipts from the log currently being read should count toward the real
    *  collection. See logEnv. */
   private get isLiveEnv(): boolean {
-    return this.logEnv === null || this.logEnv === "PUB";
+    return isLiveEnvTag(this.logEnv);
   }
 
   /**
@@ -1556,7 +1562,22 @@ export class MissionTracker extends EventEmitter {
   private unrecognized = new Map<string, string>();
   /** The last blueprint received live this session (real-time only), for the global receipt
    *  pop card. Persists in the view (client dedupes by `at`); overwritten by the next receipt. */
-  private justReceived: (BlueprintReward & { at: string }) | null = null;
+  private justReceived: (BlueprintReward & { at: string; ptu?: boolean }) | null = null;
+  /**
+   * PTU MODE: blueprints received on a test server, per environment (PTU and EPTU are separate
+   * servers), kept in their OWN file, `ptu-unlocks.json`, beside `collected.json`.
+   *
+   * Sub's design, 2026-12-04: a player can see what they got on the PTU, but it never reaches the
+   * website and never joins the real collection. The list is wiped the first time the log shows a
+   * NEWER version on that server (5.0 → 5.1), because CIG wipes the PTU at each new patch.
+   * 🔑 Its own file, not a field in collected.json. `observed` is what SiteSync pushes with
+   *  replace:true, so the PTU list must not be one refactor away from it; and a separate file means
+   *  an older app build cannot read it as anything at all.
+   * 🔑 An OLDER version never wipes. The rotated-log seed replays backups oldest first, so a 4.10
+   *  PTU backup can be read after a 5.0 list already exists; it must neither wipe nor add to it.
+   */
+  private ptuUnlocks = new Map<string, { family: string | null; got: Map<string, string> }>();
+  private ptuPath = "";
   private overrides = new Map<string, boolean>();
 
   /** missionId -> info, built from accept + marker events. `acceptedAt` (log time,
@@ -1638,7 +1659,9 @@ export class MissionTracker extends EventEmitter {
       opts.stateDir ??
       join(process.env.APPDATA ?? process.env.HOME ?? ".", "sc-blueprint-tracker");
     this.statePath = join(this.stateDir, "collected.json");
+    this.ptuPath = join(this.stateDir, "ptu-unlocks.json");
     this.loadState();
+    this.loadPtuUnlocks();
     this.loadRepScopes();
     this.loadEvents();
   }
@@ -1696,8 +1719,10 @@ export class MissionTracker extends EventEmitter {
     // blueprints into the real collection and SiteSync pushed them with replace:true — as
     // if earned on live. Sub, 2026-08-01: "no one's gonna want to track the PTU."
     // Detected here because every line already passes through this method.
-    const env = /--envtag=.?([A-Za-z0-9_]+)|Environment:\s*([A-Za-z0-9_]+)/.exec(rawLine);
+    const env = RE_ENV.exec(rawLine);
+    const prevEnv = this.logEnv;
     if (env) this.logEnv = (env[1] || env[2] || "").toUpperCase() || null;
+    const envChanged = this.logEnv !== prevEnv;
 
     const fam = rawLine.match(/(?:Product|File)Version:\s*(\d+\.\d+)/);
     const familyChanged = !!fam && fam[1] !== this.detectedFamily;
@@ -1706,7 +1731,79 @@ export class MissionTracker extends EventEmitter {
     const clChanged = !!cl && cl !== this.detectedChangelist;
     if (clChanged) this.detectedChangelist = cl;
     if (clChanged) void this.ensureDataset(cl!);
+    // 🔑 The changelist can be read BEFORE the environment line, so the first fetch may have looked
+    // in the LIVE place. A PTU build's data is only in the PTU slot: look again once we know.
+    else if (envChanged && this.detectedChangelist && !isLiveEnvTag(this.logEnv)) void this.ensureDataset(this.detectedChangelist);
     else if (familyChanged) this.loadDataset(this.detectedChangelist ?? undefined);
+    if (env || familyChanged) this.notePtuVersion();
+    // Tell the listeners when the server flips: the PTU badge redraws, and on a return to LIVE the
+    // sync that was held (sync.ts) is marked dirty and sends the real collection again.
+    if (envChanged) this.emit("change");
+  }
+
+  /** PTU MODE: the list for this test server belongs to ONE version. The first time the log shows
+   *  a NEWER version there, the old list is wiped (Sub, 2026-12-04: CIG wipes the PTU each patch).
+   *  An older version (a rotated backup being replayed) never wipes. See `ptuUnlocks`. */
+  private notePtuVersion(): void {
+    const env = this.logEnv, fam = this.detectedFamily;
+    if (isLiveEnvTag(env) || !fam) return;
+    const s = this.ptuUnlocks.get(env!);
+    if (!s || s.family === fam) return;
+    if (s.family && compareFamily(fam, s.family) < 0) return;
+    const wiped = s.got.size;
+    if (s.family && wiped) console.log(`[ptu] ${env} moved ${s.family} -> ${fam}: wiping ${wiped} PTU unlock(s), as the server did`);
+    if (s.family) s.got.clear();
+    s.family = fam;
+    this.savePtuUnlocks();
+    this.emit("change");
+  }
+
+  /** A blueprint received on a test server: kept on this PC, in the PTU list only. */
+  private notePtuReceipt(rawName: string, ts: string | null | undefined): void {
+    const env = this.logEnv!;
+    const fam = this.detectedFamily;
+    let s = this.ptuUnlocks.get(env);
+    if (!s) { s = { family: fam, got: new Map() }; this.ptuUnlocks.set(env, s); }
+    // A receipt replayed from an OLDER version's backup is not part of this version's list.
+    if (fam && s.family && compareFamily(fam, s.family) < 0) return;
+    if (!s.family && fam) s.family = fam;
+    const { name } = this.toEnglish(rawName);
+    if (s.got.has(name)) return;
+    const at = ts ?? new Date().toISOString();
+    s.got.set(name, at);
+    const t = Date.parse(at);
+    if (!Number.isFinite(t) || Date.now() - t < COMPLETION_FRESH_MS) {
+      this.justReceived = { ...this.blueprintReward(name), at, ptu: true };
+    }
+    this.savePtuUnlocks();
+    this.emit("change");
+  }
+
+  private ptuGotForCurrentEnv(): Map<string, string> | null {
+    if (this.isLiveEnv) return null;
+    const s = this.ptuUnlocks.get(this.logEnv!);
+    return s && s.got.size ? s.got : null;
+  }
+
+  private loadPtuUnlocks(): void {
+    try {
+      const d = JSON.parse(readFileSync(this.ptuPath, "utf8")) as
+        { envs?: Record<string, { family?: string | null; got?: Record<string, string> }> };
+      for (const [env, v] of Object.entries(d.envs ?? {})) {
+        this.ptuUnlocks.set(env, { family: v.family ?? null, got: new Map(Object.entries(v.got ?? {})) });
+      }
+    } catch { /* no PTU list yet */ }
+  }
+
+  private savePtuUnlocks(): void {
+    const envs: Record<string, { family: string | null; got: Record<string, string> }> = {};
+    for (const [env, v] of this.ptuUnlocks) envs[env] = { family: v.family, got: Object.fromEntries(v.got) };
+    try {
+      if (!existsSync(this.stateDir)) mkdirSync(this.stateDir, { recursive: true });
+      const tmp = this.ptuPath + ".tmp";
+      writeFileSync(tmp, JSON.stringify({ schema: "sc-ptu-unlocks/1", envs }, null, 2));
+      renameSync(tmp, this.ptuPath);
+    } catch { /* non-fatal */ }
   }
 
   /**
@@ -1777,26 +1874,32 @@ export class MissionTracker extends EventEmitter {
     // synchronous for the bundled case — callers that read view() right after a patch
     // detect (and the tests) depend on that.
     if (this.remoteBaseUrl) {
-      await this.fetchIfMissing(`blueprints.${changelist}.json`);
+      // 🔑 PTU MODE reads the site's PTU SLOT (`/sc/ptu/`), never the LIVE location. A PTU build is
+      // published only there, so the site's version picker and `latest` never show it (Sub,
+      // 2026-12-03). It also ships that build's mission facts, which LIVE bundles instead.
+      const ptu = !isLiveEnvTag(this.logEnv);
+      const slot = ptu ? "/ptu" : "";
+      await this.fetchIfMissing(`blueprints.${changelist}.json`, slot);
       // Pull the matching crafting-detail dataset too, so a patch fetched online gets its
       // recipes/stats — not just its pools. Independent + best-effort: missing detail only
       // costs the recipe panel, never the pools.
-      await this.fetchIfMissing(`blueprint-detail.${changelist}.json`);
+      await this.fetchIfMissing(`blueprint-detail.${changelist}.json`, slot);
       // The phrasebook for this patch. Same best-effort treatment: without it a player on a
       // newly-fetched patch falls back to lang.latest.json, so anything the patch ADDED is
       // unresolvable for them — invisible, since their receipts still parse.
-      await this.fetchIfMissing(`lang.${changelist}.json`);
+      await this.fetchIfMissing(`lang.${changelist}.json`, slot);
+      if (ptu) await this.fetchIfMissing(`mission-facts.${changelist}.json`, slot);
     }
     this.loadDataset(changelist);
   }
 
   /** Download data/<file> from the remote endpoint into the writable data dir when it's
    *  not already present. Offline-safe + validated before caching; a failure is a no-op. */
-  private async fetchIfMissing(file: string): Promise<void> {
+  private async fetchIfMissing(file: string, slot = ""): Promise<void> {
     const local = join(this.dataDir, file);
     if (existsSync(local) || !this.remoteBaseUrl) return;
     try {
-      const res = await fetch(`${this.remoteBaseUrl}/${file}`);
+      const res = await fetch(`${this.remoteBaseUrl}${slot}/${file}`);
       if (res.ok) {
         const text = await res.text();
         JSON.parse(text); // validate before caching
@@ -2110,7 +2213,8 @@ export class MissionTracker extends EventEmitter {
         this.noteReceiptForEvent(ev.name, ev.ts);
         // Dropped here rather than filtered later: `observed` is the authoritative set
         // SiteSync pushes with replace:true, so anything that reaches it is already live.
-        if (!this.isLiveEnv) break;
+        // PTU MODE: a test-server receipt goes to the separate PTU list instead (`ptuUnlocks`).
+        if (!this.isLiveEnv) { this.notePtuReceipt(ev.name, ev.ts); break; }
         // Translate at the EDGE. `observed` is the authoritative set SiteSync pushes with
         // replace:true and the site renders from, so it must always speak English — a German
         // player's collection has to be the same collection as everyone else's. Everything
@@ -3458,6 +3562,10 @@ export class MissionTracker extends EventEmitter {
    *  do, so the three can never disagree about what environment the player is in. */
   get envIsLiveForScan(): boolean { return this.isLiveEnv; }
 
+  /** The game server the log belongs to ("PUB", "PTU", "EPTU"…), or null while unknown (= LIVE).
+   *  PTU MODE: every upload gate and the sync snapshot read this; see game-env.ts. */
+  get gameEnv(): string | null { return this.logEnv; }
+
   /**
    * Re-baseline one giver's standing from a scan of the in-game REP page.
    *
@@ -4601,6 +4709,10 @@ export class MissionTracker extends EventEmitter {
     }
     // Earned in-game (an observed receipt, incl. a variant) — most specific.
     if (matchesPoolName(poolName, this.observed)) return { owned: true, source: "in-game" };
+    // PTU MODE: received on the test server being read right now. Shown only while on that
+    // server; back on LIVE this list is not consulted at all.
+    const ptu = this.ptuGotForCurrentEnv();
+    if (ptu && matchesPoolName(poolName, ptu.keys())) return { owned: true, source: "ptu" };
     // Confirmed at the fabricator. Ranked ABOVE a plain manual tick because the game was
     // displaying the item at the time, and below an actual receipt, which is proof.
     if (matchesPoolName(poolName, this.fabOwned)) return { owned: true, source: "fab" };
@@ -5146,6 +5258,7 @@ export class MissionTracker extends EventEmitter {
       // with whether blueprints are actually being recorded.
       logEnv: this.logEnv,
       envIsLive: this.isLiveEnv,
+      ptuUnlockCount: this.ptuGotForCurrentEnv()?.size ?? 0,
       contractKey: key,
       title: mission?.title ?? tracked?.title ?? null,
       generator: tracked?.generator ?? mission?.generatorClass ?? null,

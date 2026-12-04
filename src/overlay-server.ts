@@ -44,6 +44,7 @@ import { MissionFeedbackStore } from "./mission-feedback.js";
 import { FabClaims } from "./fab-claim.js";
 import { SCENARIOS, replayLines, replayMissionId, HAUL_SCENARIOS, haulReplayLines } from "./dev-replay.js";
 import { SiteSync } from "./sync.js";
+import { readLogHead } from "./game-env.js";
 import { assetDir } from "./paths.js";
 import { loadCatalog, ocrImage, ocrSelfTest, hasScanHud, classifyScreen, bestSignatureLine, glyphSearchBox, contractRegionOrDefault, DEFAULT_CONTRACT_REGION, type CatalogEntry, type OcrHealth, type OcrResult, type ScanRegion } from "./screen-read.js";
 import { readRepPage, repReadPayload, repRankFromBars, type RepBarRead } from "./rep-page.js";
@@ -1223,10 +1224,19 @@ function currentSystem(): string | null {
   return lastSystem;
 }
 
+/** 🔑 PTU MODE (Sub, 2026-12-04): while the game log is a TEST server's, NOTHING is uploaded to
+ *  subliminal.gg — not the collection, payouts, completions, mission reports, reward answers, item
+ *  images or shared logs. The site holds LIVE data only. Gated where data would ENTER a queue, so a
+ *  test-server reading is never stored to be sent later, and again at every flush. Unknown = LIVE.
+ *  Everything local (trade, hauling, Verse Finder, event tracker, mining) keeps working. */
+function uploadsAllowed(): boolean {
+  return tracker.envIsLiveForScan;
+}
+
 async function flushPayouts(): Promise<void> {
   const sc = payoutScanner;
   if (!sc || !sc.pending()) return;
-  if (!config.syncEnabled || !config.syncToken) return;
+  if (!config.syncEnabled || !config.syncToken || !uploadsAllowed()) return;
   const base = (process.env.SC_SYNC_BASE || "https://subliminal.gg").replace(/\/+$/, "");
   await sc.flush(async (batch: PayoutObservation[]) => {
     const res = await fetch(`${base}/api/sc/mission-payout`, {
@@ -1268,6 +1278,8 @@ const saveCompletionQueue = () => {
 tracker.on("completed", (c: { contractKey?: string; title?: string; at?: string }) => {
   const completedAt = c?.at || new Date().toISOString();
   if (!c?.title && !c?.contractKey) return;
+  // A test-server completion is not queued at all, so it can never be sent once back on LIVE.
+  if (!uploadsAllowed()) return;
   // Same idempotency triple the server enforces, applied locally too — the tracker can
   // re-emit an end for a mission it re-marked, and there is no reason to send a row the
   // server will only throw away.
@@ -1279,7 +1291,7 @@ tracker.on("completed", (c: { contractKey?: string; title?: string; at?: string 
 
 async function flushCompletions(): Promise<void> {
   if (!completionQueue.length) return;
-  if (!config.syncEnabled || !config.syncToken) return;
+  if (!config.syncEnabled || !config.syncToken || !uploadsAllowed()) return;
   const base = (process.env.SC_SYNC_BASE || "https://subliminal.gg").replace(/\/+$/, "");
   const batch = completionQueue.slice(0, 200);
   try {
@@ -1308,7 +1320,7 @@ const missionFeedback = new MissionFeedbackStore(userDir);
  *  until they do. The endpoint upserts per (player, contract), so re-sending the whole
  *  queue is harmless and rows stay `pending` until a request actually succeeds. */
 async function flushMissionFeedback(): Promise<void> {
-  if (!config.syncEnabled || !config.syncToken) return;
+  if (!config.syncEnabled || !config.syncToken || !uploadsAllowed()) return;
   const pending = missionFeedback.pending();
   if (pending.length === 0) return;
   const base = (process.env.SC_SYNC_BASE || "https://subliminal.gg").replace(/\/+$/, "");
@@ -1347,7 +1359,7 @@ setTimeout(() => void flushMissionFeedback(), 15_000);
  *  🔑 One player's answer is a CLAIM, not a fact. Corroboration happens site-side; nothing here
  *  reaches the shipped events.json on one report. */
 async function flushRewardAnswers(): Promise<void> {
-  if (!config.syncEnabled || !config.syncToken) return;
+  if (!config.syncEnabled || !config.syncToken || !uploadsAllowed()) return;
   const pending = tracker.unreportedRewardAnswers();
   if (!pending.length) return;
   const base = (process.env.SC_SYNC_BASE || "https://subliminal.gg").replace(/\/+$/, "");
@@ -1800,6 +1812,7 @@ sync.setProvider(() => ({
   mission: tracker.currentContractKey()
     ? { debugName: tracker.currentContractKey()!, patch: tracker.currentChangelist() ?? "" }
     : null,
+  env: tracker.gameEnv,
 }));
 
 // Any tracker state change (receipt, manual toggle, verify, mission switch) → resync.
@@ -1972,6 +1985,12 @@ function startWatcher(): void {
       console.log(`[localization] !! notification wording differs from English: ${loc.formatDrift.join(", ")}`);
   } catch (err) {
     console.log(`[localization] failed: ${(err as Error).message}`);
+  }
+  // PTU MODE: with no seed read (a log-path change mid-session) the watcher starts at the END of the
+  // file and would never see the header that says which server this is. Read the top of the log
+  // for that one fact (Sub's call, 2026-12-04). Only the patch/env detector sees these lines.
+  if (seedEndsAt == null) {
+    for (const line of readLogHead(config.logPath).split(/\r?\n/)) tracker.detectPatch(line);
   }
   watcher = new LogWatcher(config.logPath, {
     pollInterval: 1000,
@@ -2662,6 +2681,13 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
   // refuses to re-prompt, nag, or restart its own timer) — this route only supplies the
   // one thing that module can't know: whether the tracker already accounts for it.
   if (url === "/api/fab/seen" && req.method === "POST") {
+    // PTU MODE: a tick here goes into the LIVE collection, which syncs. A blueprint seen at a
+    // test-server kiosk is not owned on LIVE, so it is never offered.
+    if (!uploadsAllowed()) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, why: "test-server" }));
+      return;
+    }
     const body = await readBody(req);
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const item = typeof body.item === "string" && body.item ? body.item : null;
@@ -2839,7 +2865,8 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
         contractCropOnPrimary = body.onPrimary;
         broadcastMissions();
       }
-      if (config.payoutScan) {
+      // Not on a test server: a PTU board's payouts are not LIVE prices, and the queue is persisted.
+      if (config.payoutScan && uploadsAllowed()) {
         try {
           const sc = ensurePayoutScanner();
           if (sc) {
@@ -2914,7 +2941,8 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     // share the one captured image across all of them (the log/kiosk can't say which size).
     else if (rd.kind === "fabricator" && rd.name) rd.items = tracker.itemUuidsForName(rd.name);
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ...(result as object), scanHud, rep: repRead }));
+    // `envIsLive` tells the capture loop (electron/capture.cjs) whether it may upload item images.
+    res.end(JSON.stringify({ ...(result as object), scanHud, rep: repRead, envIsLive: uploadsAllowed() }));
     return;
   }
 
@@ -4071,9 +4099,12 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     const p = id
       ? tracker.answerRewardPrompt(id, typeof body.name === "string" ? body.name : null, source)
       : tracker.reportEventReward(event, tier as number, typeof body.name === "string" ? body.name : null, source);
+    // PTU MODE: the answer still fills in this player's own ladder, but it is marked as already
+    // reported so it is never sent — not now, and not once the log is back on LIVE.
+    if (p && !uploadsAllowed()) tracker.markRewardAnswerReported(p.id);
     // Push straight away rather than waiting out the retry timer: the player just answered a
     // question and the answer is small. A failure simply leaves it queued.
-    if (p) void flushRewardAnswers();
+    else if (p) void flushRewardAnswers();
     res.writeHead(p ? 200 : 409, { "Content-Type": "application/json" });
     res.end(JSON.stringify(p ? { ok: true } : { error: id ? "unknown_or_already_answered" : "unknown_event_or_tier" }));
     return;
@@ -4899,6 +4930,13 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
   // 🔑 `url` is already stripped of its query string, so the key comes off `req.url` — a route
   // written as `url.startsWith("/api/mission-feedback?")` could never match.
   if (url === "/api/mission-feedback" && req.method === "POST") {
+    // PTU MODE: reports are crowdsourced LIVE facts, and the store uploads everything it holds, so
+    // a test-server answer is not kept. 409 is what the report card already reads as "not saved".
+    if (!uploadsAllowed()) {
+      res.writeHead(409, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ ok: false, error: "test_server" }));
+      return;
+    }
     const body = await readBody(req);
     // Ship comes from the log, never from a question — the player already told the game what
     // they were flying. Prefer the one captured AT COMPLETION over whatever they are in now:

@@ -766,7 +766,9 @@
   // One blueprint row (odds already computed into b.oddsP).
   function rowHtml(b) {
     const ovr = b.source === "manual" ? '<span class="ovr">[manual]</span>'
-      : b.source === "default" ? '<span class="ovr def">[default]</span>' : "";
+      : b.source === "default" ? '<span class="ovr def">[default]</span>'
+      // PTU MODE: unlocked on this test server — kept on this PC only, never synced.
+      : b.source === "ptu" ? '<span class="ovr" title="Unlocked on the test server. Kept on this PC only.">[PTU]</span>' : "";
     const ch = b.oddsP == null
       ? '<span class="chance">—</span>'
       : '<span class="chance">' + (b.oddsP * 100 >= 10 ? Math.round(b.oddsP * 100) : (b.oddsP * 100).toFixed(1)) + "%</span>";
@@ -819,11 +821,15 @@
     }
     const tag = (v.logEnv || "TEST").toUpperCase();
     badge.textContent = tag;
-    badge.title = "You're playing on " + tag + ", a test environment. Blueprints you earn here are " +
-      "NOT added to your collection and are not synced — only LIVE progress counts. " +
-      "Everything else in the app works normally.";
+    // PTU MODE (Sub, 2026-12-04): unlocks here go to a separate list on this PC, wiped when a new
+    // PTU version starts, and NOTHING is sent to subliminal.gg while on a test server.
+    badge.title = "You're playing on " + tag + ", a test server. Blueprints you unlock here are kept " +
+      "on this PC only, in a separate " + tag + " list. They are not added to your LIVE collection. " +
+      "The list is cleared when a new " + tag + " version starts. Nothing is sent to subliminal.gg " +
+      "while you are on " + tag + ". Everything else in the app works normally.";
     badge.hidden = false;
-    line.textContent = "· " + tag + " — blueprints not counted";
+    const n = v.ptuUnlockCount || 0;
+    line.textContent = "· " + tag + " — " + (n ? n + " unlock" + (n === 1 ? "" : "s") + " kept on this PC only" : "unlocks kept on this PC only");
     line.hidden = false;
   }
 
@@ -1759,6 +1765,11 @@
   // control posts on click, and ignoring the whole section is how you opt out.
   function reportAsk(c) {
     if (!c.contractKey) return ""; // never resolved to a dataset mission — nothing to file against
+    // PTU MODE: reports are LIVE facts, and the sidecar refuses one from a test server. Say so
+    // rather than ask questions whose answers go nowhere.
+    if (current && current.envIsLive === false) {
+      return '<div class="mr-ask"><div class="mr-known">Test server — mission reports are not collected here.</div></div>';
+    }
     let h = '<div class="mr-ask"><div class="mr-askhead">Help everyone else</div>';
 
     const known = c.classification && c.classification.combat;

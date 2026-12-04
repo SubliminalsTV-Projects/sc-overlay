@@ -605,6 +605,11 @@ function startFabCapture({ port, configDir, onStatus, devTools = false }) {
   const uploaded = new Set(); // items pushed to the site this session
   const pendingUploads = new Map(); // item UUID -> display name|null: captured locally but NOT yet
   //                                   confirmed on the site; the drain loop retries until it lands
+  // PTU MODE: whether the game log is LIVE, as the sidecar last said (`envIsLive` on every
+  // /api/screen-read reply). On a test server no item image is saved or uploaded, and the drain
+  // loop holds — a capture saved here would otherwise be uploaded by the drain once back on LIVE.
+  // Starts true (unknown = LIVE, the same rule as the sidecar's).
+  let sidecarEnvIsLive = true;
   let drainBusy = false;      // guard for the independent upload-drain loop
   let seededPending = false;  // have we reconciled the local capture folder vs the site's have-list?
   let remoteHave = null;      // set of items the site already has (dedup)
@@ -773,6 +778,7 @@ function startFabCapture({ port, configDir, onStatus, devTools = false }) {
             signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
           });
           read = await resp.json();
+          if (read && typeof read.envIsLive === "boolean") sidecarEnvIsLive = read.envIsLive;
           stage.winOcr = Date.now() - t2;
           // ── The REP page: read the rank bars this frame's OCR found ──────────
           // The sidecar worked out WHICH ladder is on screen and where every rank card's
@@ -1081,6 +1087,7 @@ function startFabCapture({ port, configDir, onStatus, devTools = false }) {
           } catch (e) { console.warn("[fab-claim] seen post failed:", e && e.message); }
         }
         if (!fab) { pendingItem = null; return; } // image capture disabled — ignore kiosk frames
+        if (!sidecarEnvIsLive) { pendingItem = null; return; } // test server: no item images (PTU mode)
         const item = read.item; // canonical UUID — settle key + local file name
         // One display name can map to several distinct same-named items (e.g. the 3 sizes of
         // "Cinch Scraper Module"); the log/kiosk can't say which, so they share one image.
@@ -1194,7 +1201,7 @@ function startFabCapture({ port, configDir, onStatus, devTools = false }) {
         //    who has not already agreed to contribute captures sends anything.
         //  · rate-limited hard: one per distinct unreadable text, capped per session. A player
         //    standing at a kiosk would otherwise post one every three seconds.
-        if (unresolvedTries >= 3 && cfg.syncToken && !blockedToken && !unreadDisabled
+        if (unresolvedTries >= 3 && cfg.syncToken && !blockedToken && !unreadDisabled && sidecarEnvIsLive
             && unreadSent.size < UNREAD_MAX && !unreadSent.has(raw)) {
           unreadSent.add(raw);
           try {
@@ -1255,6 +1262,7 @@ function startFabCapture({ port, configDir, onStatus, devTools = false }) {
     const cfg = readConfig(configDir);
     clearTokenBlockIfChanged(cfg.syncToken || "");
     if (cfg.fabCapture !== true || !cfg.syncToken) return; // needs opt-in + a token to upload
+    if (!sidecarEnvIsLive) return; // test server: nothing is uploaded (PTU mode)
     if (blockedToken && cfg.syncToken === blockedToken) return; // known bad token; wait for re-link
     if (drainBusy) return;
     drainBusy = true;

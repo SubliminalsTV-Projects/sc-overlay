@@ -39,6 +39,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, openSync, readSync, closeSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { scrubGameLog } from "./log-scrub.js";
+import { envOf, isLiveEnvTag } from "./game-env.js";
 
 const SITE = "https://subliminal.gg";
 // The site rejects a body over 4MB (and an empty one) with a bare 400. A long session's
@@ -595,6 +596,10 @@ async function shareBackups(cfg: LogShareConfig, appVersion: string, state: Shar
     let head: string;
     try { head = headOf(b.p); } catch { state.backups.add(b.n); rejected++; continue; }
     if (sessionStartOf(head, b.n, b.m) < cutoff) { state.skippedPatch.add(b.n); rejected++; continue; }
+    // 🔑 PTU MODE (Sub, 2026-12-04): a TEST-server session is never shared. Its prices, payouts and
+    // receipts are not LIVE facts, and the corpus feeds community prices. Remembered as done, so
+    // it costs one 4 KB header read, once.
+    if (!isLiveEnvTag(envOf(head))) { state.backups.add(b.n); rejected++; continue; }
 
     // 🔑 THE HAUL CARVE-OUT IS GONE FROM HERE, and it is not a loss. Its only job was to let an
     // OFF-PATCH haul past the patch test, so it went out with the test it existed to bypass —
@@ -653,6 +658,9 @@ export async function maybeShareLog(cfg: LogShareConfig, appVersion = "", stateP
     // REJECTS_PER_TICK, never this value.
     let liveHead = "";
     try { liveHead = headOf(cfg.logPath); } catch { /* no live log yet — backups still trickle */ }
+    // PTU MODE: while the game is on a test server, nothing at all is uploaded — not even LIVE
+    // backups. They wait, untouched, for the next tick on LIVE.
+    if (!isLiveEnvTag(envOf(liveHead))) return;
     const state = loadState(statePath);
     await shareBackups(cfg, appVersion, state, patchOf(liveHead));
     saveState(statePath, state);

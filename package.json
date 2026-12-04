@@ -34,6 +34,7 @@
     "test:events": "tsx src/event-track.test.ts",
     "test:localization": "tsx src/localization.test.ts",
     "test:logenv": "tsx src/log-env.test.ts",
+    "test:ptumode": "tsx src/ptu-mode.test.ts",
     "test:datasetflip": "tsx src/dataset-flip.test.ts",
     "test:mining": "tsx src/mining-debris.test.ts",
     "test:report": "tsx src/report-blueprints.test.ts",
