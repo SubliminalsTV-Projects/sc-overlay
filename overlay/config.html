@@ -74,7 +74,46 @@
   ::-webkit-scrollbar-thumb { background: rgba(255,178,49,.2); border-radius: 5px; border: 2px solid var(--bg); }
   ::-webkit-scrollbar-thumb:hover { background: rgba(255,178,49,.45); }
   ::-webkit-scrollbar-corner { background: transparent; }
-  .wrap { max-width: 680px; margin: 0 auto; }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  /* ── Left menu + pages (Sub, 2026-12-18): General + a page for each widget that has a setting
+     here, and a search box over all of them.
+     🔑 A page only HIDES cards (.tab-off) and search only hides cards and rows (.q-off); every input
+     stays in the DOM, so save() still reads and writes the whole form exactly as before. Moving a
+     setting between pages changes where it is drawn, never what it does or how it is stored. */
+  .shell { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 22px; }
+  html.embedded .shell { margin-top: 0; gap: 14px; grid-template-columns: 170px minmax(0, 1fr); }
+  .side { position: sticky; top: 0; z-index: 20; display: flex; flex-direction: column; gap: 4px; padding-top: 16px; }
+  html.embedded .side { padding-top: 10px; }
+  .side input[type=search] { width: 100%; background: var(--field); border: 1px solid var(--line); color: var(--text);
+    padding: 8px 10px; font-family: var(--font-body); font-size: 13px; border-radius: var(--radius-sm); margin-bottom: 8px; }
+  .side input[type=search]:focus { outline: none; border-color: var(--amber); }
+  .side input[type=search]::placeholder { color: var(--outline); }
+  .side button { text-align: left; padding: 8px 12px; font-size: 13.5px; border-color: transparent; background: transparent; color: var(--muted); }
+  .side button:hover { color: var(--text); background: var(--card); }
+  .side button[aria-selected="true"] { background: var(--card-high); border-color: var(--line-strong); color: var(--text); font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--amber); }
+  .side button .qn { float: right; font-size: 11px; color: var(--amber); font-weight: 700; }
+  .side button.q-none { opacity: .4; }
+  /* Narrow (the embedded widget near its minimum width): the menu folds into a wrapping strip of
+     pills above the page, so a 420px widget keeps its full width for the settings themselves. */
+  @media (max-width: 600px) {
+    .shell, html.embedded .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .side { flex-direction: row; flex-wrap: wrap; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line-strong); background: var(--bg); }
+    html.embedded .side { background: var(--panel-solid); }
+    .side input[type=search] { margin-bottom: 2px; }
+    .side button { padding: 5px 11px; font-size: 12.5px; border-radius: 999px; border-color: var(--line-strong); }
+    .side button[aria-selected="true"] { box-shadow: none; background: var(--amber); border-color: var(--amber); color: var(--on-amber); }
+    .side button .qn { float: none; margin-left: 6px; }
+  }
+  .tab-off, .q-off { display: none !important; }
+  .tabnote { font-size: 13px; color: var(--muted); margin-top: 14px; line-height: 1.6; }
+  /* While searching, every hit says which page it lives on, so the user learns where to find it. */
+  /* A ::before, not an element: generated content is not textContent, so the page name never
+     makes a card match a search on its own. */
+  html.searching .card[data-where]::before { content: attr(data-where); display: block; font-size: 10.5px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--amber); font-weight: 700; margin-bottom: 6px; }
+  html.searching .tier { display: none; }
+  .qempty { margin-top: 18px; color: var(--muted); font-size: 14px; }
   .apphead { display: flex; align-items: center; gap: 15px; cursor: default; user-select: none; }
   .beta-badge { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 4px; vertical-align: 4px;
     font-size: 11px; font-weight: 800; letter-spacing: 0.12em; color: #1a1205; background: var(--amber); }
@@ -360,6 +399,23 @@
     </div>
   </div>
 
+  <div class="shell">
+  <!-- Page ids are REGISTRY keys (blueprint, mining, party, scFeed, unlockAlert), never labels, so a
+       widget rename cannot break a saved page choice. Only widgets with a setting here get a page;
+       the rest keep their hotkey in General > Hotkeys. Quick per-widget things (volume, call-outs)
+       stay in that widget's own cog: this page is for what you'd expect in a settings window. -->
+  <nav class="side" id="tabs" role="tablist" aria-orientation="vertical" aria-label="Settings sections">
+    <input type="search" id="setSearch" placeholder="Search settings" aria-label="Search settings" autocomplete="off" />
+    <button type="button" role="tab" data-tab="general">General</button>
+    <button type="button" role="tab" data-tab="blueprint">Mission &amp; BP Tracker</button>
+    <button type="button" role="tab" data-tab="mining">Mining Scanner</button>
+    <button type="button" role="tab" data-tab="party">Loot Split</button>
+    <button type="button" role="tab" data-tab="scFeed">SC Feed</button>
+    <button type="button" role="tab" data-tab="unlockAlert">Unlock Alerts</button>
+  </nav>
+  <div class="pages" id="pages">
+  <div class="qempty" id="qEmpty" hidden></div>
+
 <!-- ══════════ TIER 1 ══════════
      Setup FIRST (Sub, 2026-08-11). The opt-ins used to open the page, which put the things you
      must decide about in front of the things you just need to work — and it buried the sync token
@@ -539,13 +595,7 @@
       <input type="hidden" id="notepadHotkey" />
       <div class="hint" id="notepadHotkeyHint"></div>
     </div>
-    <div class="hkrow">
-      <span class="hklabel">Mining Scanner</span>
-      <button type="button" id="miningHotkeyBtn" class="hkbtn" onclick="startCaptureHotkey('mining')">Shift + F3</button>
-      <button type="button" class="hkclear" id="miningHotkeyClear" title="Remove this hotkey" onclick="clearHotkey('mining')">✕</button>
-      <input type="hidden" id="miningHotkey" />
-      <div class="hint" id="miningHotkeyHint"></div>
-    </div>
+    <!-- Mining Scanner's row moved to its own tab (Sub, 2026-12-18). Same ids, so it saves the same. -->
     <div class="hkrow">
       <span class="hklabel">Infographic Viewer</span>
       <button type="button" id="bindingHotkeyBtn" class="hkbtn" onclick="startCaptureHotkey('binding')">Ctrl + F3</button>
@@ -560,13 +610,7 @@
       <input type="hidden" id="interactHotkey" />
       <div class="hint" id="interactHotkeyHint"></div>
     </div>
-    <div class="hkrow">
-      <span class="hklabel">Add missing blueprint</span>
-      <button type="button" id="fabClaimHotkeyBtn" class="hkbtn" onclick="startCaptureHotkey('fabClaim')">F4</button>
-      <button type="button" class="hkclear" id="fabClaimHotkeyClear" title="Remove this hotkey" onclick="clearHotkey('fabClaim')">✕</button>
-      <input type="hidden" id="fabClaimHotkey" />
-      <div class="hint" id="fabClaimHotkeyHint"></div>
-    </div>
+    <!-- "Add missing blueprint" moved to the Mission & BP Tracker tab, beside the fabricator opt-in it serves. -->
     <div class="hkrow">
       <span class="hklabel">Move / arrange</span>
       <button type="button" id="moveHotkeyBtn" class="hkbtn" onclick="startCaptureHotkey('move')">Ctrl + Alt + M</button>
@@ -578,7 +622,7 @@
          WIDGET_HOTKEYS) so adding a widget later costs one line, not a block of markup plus a
          config field plus a shell registration. They ship unbound on purpose. -->
     <div class="sechead" style="margin-top:14px">Widgets</div>
-    <div class="hint" style="margin-bottom:2px">Each widget can have its own show/hide key. None is set by default — pick only the ones you actually want.</div>
+    <div class="hint" style="margin-bottom:2px">Each widget can have its own show/hide key. None is set by default — pick only the ones you actually want. Widgets with their own page in the menu keep their key there.</div>
     <div id="widgetHotkeyRows"></div>
     <!-- Moved here from "Performance & fixes": this whole block exists to explain why the hotkeys
          above don't reach the game, so it belongs beside them rather than in a card nobody with
@@ -702,19 +746,66 @@
        depends entirely on whether you're in a fight. Lives in Settings rather than each widget's
        cog because SC Feed's cog is already the alert-sound panel, and a notifier you're trying to
        slow down is by definition one that keeps vanishing before you can open its cog. -->
-  <div class="card">
-    <div class="label">Pop-up duration</div>
+  <!-- ══════════ WIDGET TABS ══════════
+       Sub, 2026-12-18: "I kind of like moving stuff into the widget settings itself because the
+       global settings is getting kind of clustered." Each card below carries data-tab = the
+       widget's REGISTRY key; anything without one belongs to General. The "Pop-up duration" card
+       that used to sit here was split between SC Feed and Unlock Alerts — same ids, same save.
+       The `whk-<key>` and `wsrc-<key>` hosts are filled by the script: the generated per-widget
+       hotkey row and that widget's browser-source URL land in its own tab. -->
+
+  <div class="card" data-tab="blueprint">
+    <div class="label">Mission &amp; BP Tracker</div>
+    <div class="hint" style="margin-top:0">The tracker is always on screen with the overlay, so it has no show/hide key of its own.</div>
+    <div class="hkrow">
+      <span class="hklabel">Add missing blueprint</span>
+      <button type="button" id="fabClaimHotkeyBtn" class="hkbtn" onclick="startCaptureHotkey('fabClaim')">F4</button>
+      <button type="button" class="hkclear" id="fabClaimHotkeyClear" title="Remove this hotkey" onclick="clearHotkey('fabClaim')">✕</button>
+      <input type="hidden" id="fabClaimHotkey" />
+      <div class="hint" id="fabClaimHotkeyHint"></div>
+    </div>
+    <div id="wsrc-blueprint"></div>
+  </div>
+
+  <div class="card" data-tab="mining">
+    <div class="label">Mining Scanner</div>
+    <div class="hkrow">
+      <span class="hklabel">Show / hide</span>
+      <button type="button" id="miningHotkeyBtn" class="hkbtn" onclick="startCaptureHotkey('mining')">Shift + F3</button>
+      <button type="button" class="hkclear" id="miningHotkeyClear" title="Remove this hotkey" onclick="clearHotkey('mining')">✕</button>
+      <input type="hidden" id="miningHotkey" />
+      <div class="hint" id="miningHotkeyHint"></div>
+    </div>
+    <div id="wsrc-mining"></div>
+    <div class="tabnote">Targets, call-outs, the scan area and pop-open-while-scanning are in the Mining Scanner's own ⚙.</div>
+  </div>
+
+  <div class="card" data-tab="party">
+    <div class="label">Loot Split</div>
+    <div id="whk-party"></div>
+    <div id="wsrc-party"></div>
+  </div>
+
+  <div class="card" data-tab="scFeed">
+    <div class="label">SC Feed</div>
+    <div id="whk-scFeed"></div>
     <div class="setrow">
-      <label class="opt" for="scFeedShowSeconds">SC Feed story</label>
+      <label class="opt" for="scFeedShowSeconds">Story stays on screen (seconds)</label>
       <input type="number" id="scFeedShowSeconds" min="3" max="60" step="1" />
-      <span class="info" tabindex="0" role="button" aria-label="More info">i<span class="tip">Seconds an SC Feed story stays on screen before it fades. 3–60.</span></span>
+      <span class="info" tabindex="0" role="button" aria-label="More info">i<span class="tip">Seconds an SC Feed story stays on screen before it fades. 3–60. Takes effect the next time the widget loads.</span></span>
     </div>
+    <div id="wsrc-scFeed"></div>
+  </div>
+
+  <div class="card" data-tab="unlockAlert">
+    <div class="label">Unlock Alerts</div>
+    <div id="whk-unlockAlert"></div>
     <div class="setrow">
-      <label class="opt" for="unlockAlertShowSeconds">Unlock Alert card</label>
+      <label class="opt" for="unlockAlertShowSeconds">Card stays on screen (seconds)</label>
       <input type="number" id="unlockAlertShowSeconds" min="3" max="60" step="1" />
-      <span class="info" tabindex="0" role="button" aria-label="More info">i<span class="tip">Seconds a blueprint-unlock card stays on screen before it fades. 3–60.</span></span>
+      <span class="info" tabindex="0" role="button" aria-label="More info">i<span class="tip">Seconds a blueprint-unlock card stays on screen before it fades. 3–60. Takes effect the next time the widget loads.</span></span>
     </div>
-    <div class="hint">Takes effect the next time each widget loads.</div>
+    <div id="wsrc-unlockAlert"></div>
   </div>
 
   <!-- ══════════ TIER 2 ══════════
@@ -727,7 +818,9 @@
     <div class="tier-h">Opt-in features <span class="tier-sub">all off until you turn them on</span></div>
   </div>
 
-  <div class="card">
+  <!-- All three of these serve the tracker (which mission you're on, blueprints you own, your
+       reputation), so the whole card lives on the Mission & BP Tracker tab. -->
+  <div class="card" data-tab="blueprint">
     <div class="label">Screen reading (OCR)</div>
     <div class="hint" style="margin-top:0">Uses Windows' built-in text recognition, only while Star Citizen is focused. These are for you &mdash; nothing leaves your PC.</div>
     <div class="setrow">
@@ -790,7 +883,7 @@
        tier so they read as promos rather than a setting, and this one now names what it holds.
        "Your files" sits here rather than up in Setup because almost nobody opens it. -->
   <div class="tier">
-    <div class="tier-h">Browser sources &amp; your files</div>
+    <div class="tier-h">Browser sources</div>
   </div>
 <div class="card">
     <div class="label">Browser sources &amp; extra monitors</div>
@@ -799,7 +892,7 @@
     <div class="hint">In OBS: add a <strong>Browser</strong> source and paste the URL — the background is transparent, so it composites straight over your scene.</div>
     <div class="hint" id="lanHint" style="display:none">📱 <strong>On a phone or another device</strong> on the same Wi-Fi, <code>localhost</code> won't work — swap in this PC's address instead: e.g. <code id="lanExample"></code><span class="lnk" id="lanCopy" style="margin-left:8px; cursor:pointer; text-decoration:underline dotted;">copy</span></div>
   </div>
-<div class="card">
+<div class="card" data-tab="party">
     <div class="cardhead">
       <div class="label">Your files</div>
       <span class="info" tabindex="0" role="button" aria-label="More info">i<span class="tip">Saved party splits live in your Windows app-data folder (the app can't write next to its own program files — Windows makes that read-only). Each save also writes <code>index.html</code>: double-click it and every split opens in your browser with a proper table.</span></span>
@@ -886,6 +979,8 @@
       <strong style="color:var(--text)">Star Citizen®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.</strong>
     </div>
   </div>
+  </div><!-- /.pages -->
+  </div><!-- /.shell -->
 </div>
 
 <!-- What counts as a hotkey (key names, the bare-F3 rule, how one reads). Shared with the
@@ -955,6 +1050,26 @@
     srcRows.addEventListener("click", function (e) {
       var btn = e.target.closest ? e.target.closest("[data-src]") : null;
       if (btn) copySrc(btn.getAttribute("data-src"), btn);
+    });
+    // The same URL again on each widget tab that has a `wsrc-<key>` host. General keeps the
+    // full list (it is one OBS how-to); the tab copy is a read-only convenience, never saved.
+    var SRC_TAB = { "missions.html": "blueprint", "mining.html": "mining", "party.html": "party",
+      "scfeed.html": "scFeed", "unlockalert.html": "unlockAlert" };
+    SOURCES.forEach(function (w) {
+      var tabHost = SRC_TAB[w[1]] && document.getElementById("wsrc-" + SRC_TAB[w[1]]);
+      if (!tabHost) return;
+      var id = "wsrc-" + SRC_TAB[w[1]] + "-url";
+      tabHost.innerHTML = '<label class="opt">Browser source' +
+        '<input type="text" id="' + id + '" readonly onclick="this.select()" value="' +
+        location.origin + "/" + w[1] + '" style="margin-left:auto; flex:1 1 120px; min-width:0; max-width:260px; font-family:monospace; font-size:12px;" />' +
+        '<button type="button" class="hkbtn" style="min-width:0" data-src="' + id + '">Copy</button></label>';
+      if (!tabHost.dataset.wired) {
+        tabHost.dataset.wired = "1";
+        tabHost.addEventListener("click", function (e) {
+          var btn = e.target.closest ? e.target.closest("[data-src]") : null;
+          if (btn) copySrc(btn.getAttribute("data-src"), btn);
+        });
+      }
     });
     // Same widgets on a phone / second device: swap localhost for this PC's LAN address (the
     // server reports it — a browser can't see it). Hidden if there's no LAN address to offer.
@@ -1389,14 +1504,24 @@
   function buildWidgetHotkeyRows() {
     const host = document.getElementById("widgetHotkeyRows");
     if (!host) return;
-    host.innerHTML = WIDGET_HOTKEYS.map(([key, label]) =>
+    // A widget with its own tab gets its row THERE (a `whk-<key>` host in that tab's card) and
+    // labelled "Show / hide", since the tab already names the widget. Every other row stays in
+    // General > Hotkeys. Same ids either way, so capture, clear and save are untouched.
+    const rowHtml = (key, label) =>
       '<div class="hkrow">'
       + '<span class="hklabel">' + label + "</span>"
       + '<button type="button" id="' + key + 'WHotkeyBtn" class="hkbtn unset" onclick="startCaptureHotkey(\'' + key + '\')">Not set</button>'
       + '<button type="button" class="hkclear hidden" id="' + key + 'WHotkeyClear" title="Remove this hotkey" onclick="clearHotkey(\'' + key + '\')">&#10005;</button>'
       + '<input type="hidden" id="' + key + 'WHotkey" />'
       + '<div class="hint" id="' + key + 'WHotkeyHint"></div>'
-      + "</div>").join("");
+      + "</div>";
+    let general = "";
+    for (const [key, label] of WIDGET_HOTKEYS) {
+      const own = document.getElementById("whk-" + key);
+      if (own) own.innerHTML = rowHtml(key, "Show / hide");
+      else general += rowHtml(key, label);
+    }
+    host.innerHTML = general;
   }
   // The fade slider applies LIVE (like the canvas controls) — you judge a transparency by
   // looking at it, not by saving and alt-tabbing. 100 reads as "Off" because that is what it is.
@@ -1868,6 +1993,153 @@
     if (document.hidden) stop(); else start();
   });
 })();
+</script>
+<script>
+  /* Left menu + search (Sub, 2026-12-18). Pure display: a card or tier heading carrying
+     data-tab="<registry key>" shows only on that page; one with no data-tab belongs to General, so
+     a card someone adds later (e.g. "Game data updates") lands in General with no change here. The
+     Save button and the footer are not cards, so they show on every page.
+     🔑 Hidden cards and rows stay in the DOM: save() reads every input whichever page is open and
+     whatever the search box says. The chosen page is remembered in localStorage (a view
+     preference, not a setting).
+     Search looks across EVERY page. A card whose title matches shows whole; otherwise only its
+     matching rows show (a row is a setrow, an hkrow or a checkbox line, tooltip text included,
+     so "OBS" finds the browser sources). Each hit is labeled with the page it lives on. */
+  (function () {
+    var KEY = "scoSettingsTab";
+    var nav = document.getElementById("tabs");
+    var pages = document.getElementById("pages");
+    var box = document.getElementById("setSearch");
+    var empty = document.getElementById("qEmpty");
+    if (!nav || !pages) return;
+    var root = document.documentElement;
+    var buttons = Array.prototype.slice.call(nav.querySelectorAll("button[data-tab]"));
+    var known = buttons.map(function (b) { return b.getAttribute("data-tab"); });
+    var names = {};
+    buttons.forEach(function (b) { names[b.getAttribute("data-tab")] = b.textContent.trim(); });
+    var ROW = ".setrow, .hkrow, label.opt";
+    var current = "general";
+    var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+    function panes() { return pages.querySelectorAll(":scope > .card, :scope > .tier"); }
+    function own(el) { return el.getAttribute("data-tab") || "general"; }
+    // Hidden by the page's own logic (an inline display:none or the hidden attribute), between el
+    // and its card. Search never reveals those, and never counts them as hits.
+    function suppressed(el, card) {
+      for (var n = el; n && n !== card.parentElement; n = n.parentElement) {
+        if (n.hidden || (n.style && n.style.display === "none")) return true;
+      }
+      return false;
+    }
+    each(panes(), function (el) {
+      if (el.classList.contains("card")) el.setAttribute("data-where", names[own(el)] || names.general);
+    });
+
+    function setCount(b, n) {
+      var span = b.querySelector(".qn");
+      if (n === null) { if (span) span.remove(); b.classList.remove("q-none"); return; }
+      if (!span) { span = document.createElement("span"); span.className = "qn"; b.appendChild(span); }
+      span.textContent = n ? String(n) : "";
+      b.classList.toggle("q-none", !n);
+    }
+    function toTop() {
+      var wrap = document.querySelector(".wrap");
+      if (wrap) wrap.scrollTop = 0;
+      window.scrollTo(0, 0);
+    }
+
+    function filter() {
+      var raw = box ? box.value.trim() : "";
+      each(pages.querySelectorAll(".q-off"), function (el) { el.classList.remove("q-off"); });
+      if (!raw) {
+        root.classList.remove("searching");
+        if (empty) empty.hidden = true;
+        buttons.forEach(function (b) { setCount(b, null); });
+        each(panes(), function (el) { el.classList.toggle("tab-off", own(el) !== current); });
+        return;
+      }
+      root.classList.add("searching");
+      var terms = raw.toLowerCase().split(/\s+/);
+      // Words a person searches for are not always on screen: every hotkey row carries a
+      // "Remove this hotkey" title, fields have placeholders. Those count as the row text too.
+      var textOf = function (el) {
+        var t = el.textContent || "";
+        // (Not aria-label: every info icon is "More info", which would make "info" match them all.)
+        each(el.querySelectorAll("[title], [placeholder]"), function (n) {
+          t += " " + (n.getAttribute("title") || "") + " " + (n.getAttribute("placeholder") || "");
+        });
+        return t.toLowerCase();
+      };
+      var match = function (el) {
+        var t = textOf(el);
+        return terms.every(function (w) { return t.indexOf(w) >= 0; });
+      };
+      var counts = {};
+      var total = 0;
+      each(panes(), function (el) {
+        el.classList.remove("tab-off");
+        if (!el.classList.contains("card")) return; // tier headings: hidden by CSS while searching
+        if (suppressed(el, el)) return;
+        var hits = 0;
+        var head = el.querySelector(":scope > .label, :scope > .cardhead > .label"); // the title only, not its tooltip
+        if (head && match(head)) {
+          hits = 1;
+        } else {
+          var rows = Array.prototype.filter.call(el.querySelectorAll(ROW), function (r) {
+            return !(r.parentElement && r.parentElement.closest(ROW));
+          });
+          var hit = rows.filter(function (r) { return !suppressed(r, el) && match(r); });
+          if (hit.length) {
+            hits = hit.length;
+            rows.forEach(function (r) { if (hit.indexOf(r) < 0) r.classList.add("q-off"); });
+            each(el.children, function (c) {
+              if (head && c.contains(head)) return;
+              var keep = hit.some(function (h) { return c === h || c.contains(h); });
+              if (!keep) c.classList.add("q-off");
+            });
+          } else if (match(el)) {
+            hits = 1;
+          }
+        }
+        if (!hits) { el.classList.add("q-off"); return; }
+        counts[own(el)] = (counts[own(el)] || 0) + hits;
+        total += hits;
+      });
+      buttons.forEach(function (b) { setCount(b, counts[b.getAttribute("data-tab")] || 0); });
+      if (empty) {
+        empty.hidden = total > 0;
+        empty.textContent = "No settings match \u201c" + raw + "\u201d. Quick options such as volume or alert sounds are in each widget\u2019s own \u2699.";
+      }
+      toTop();
+    }
+
+    function show(tab) {
+      if (known.indexOf(tab) < 0) tab = "general";
+      current = tab;
+      if (box) box.value = "";
+      buttons.forEach(function (b) {
+        b.setAttribute("aria-selected", b.getAttribute("data-tab") === tab ? "true" : "false");
+      });
+      root.setAttribute("data-settings-tab", tab);
+      try { localStorage.setItem(KEY, tab); } catch (e) { /* storage blocked: page just is not remembered */ }
+      filter();
+      toTop();
+    }
+    nav.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("button[data-tab]") : null;
+      if (b) show(b.getAttribute("data-tab"));
+    });
+    if (box) {
+      box.addEventListener("input", filter);
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && box.value) { e.preventDefault(); box.value = ""; filter(); }
+      });
+    }
+    var start = "general";
+    try { start = localStorage.getItem(KEY) || "general"; } catch (e) { /* default */ }
+    show(start);
+    window.__settingsShowTab = show;
+    window.__settingsSearch = function (q) { if (box) { box.value = q || ""; filter(); } };
+  })();
 </script>
 </body>
 </html>
