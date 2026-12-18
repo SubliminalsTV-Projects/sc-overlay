@@ -54,6 +54,16 @@ export interface Config {
    *  last downloaded, and no request at all. Default ON, so a new patch reaches players with no
    *  app release. */
   gameDataUpdates: boolean;
+  /** Star Citizen 5.0 telemetry passphrase (Options > Comms, FOIP, VR & Head Tracking > Game
+   *  Telemetry). "" = telemetry is not used and everything comes from the game log, as before.
+   *  🔴 A SECRET. Never log it, never echo it to a page (GET /api/config strips it, and that route
+   *  answers on the LAN), and redact it in diagnostics. See src/telemetry/. */
+  telemetryPassphrase: string;
+  /** Let telemetry readings feed the features that send data OFF this PC (chat location and
+   *  activity, mission feedback, payout uploads, sync). false = those features keep using what the
+   *  log says, exactly as before telemetry existed; telemetry still drives everything local.
+   *  One switch on purpose, so it can be turned off quickly (Sub, 2026-12-18). */
+  telemetryShare: boolean;
   /** Opt-in: capture item renders from the in-game Fabrication Kiosk and contribute
    *  them to subliminal.gg's blueprint catalog. Read by electron/capture.cjs each poll. */
   fabCapture: boolean;
@@ -371,6 +381,8 @@ export const DEFAULTS: Config = {
   syncToken: "",
   syncEnabled: false,
   gameDataUpdates: true,
+  telemetryPassphrase: "",
+  telemetryShare: false,
   fabCapture: false,
   missionOcr: false,
   fabClaim: false,

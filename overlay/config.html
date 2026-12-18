@@ -454,6 +454,32 @@
     <div id="detected" class="hint"></div>
   </div>
 
+  <!-- Star Citizen 5.0 telemetry (src/telemetry/). Optional: with no passphrase the app reads the
+       game log exactly as before. 🔴 The passphrase is a password field and is never sent back to
+       this page (GET /api/config strips it), because streamers have this window on screen. -->
+  <div class="card">
+    <div class="cardhead">
+      <div class="label">Game telemetry <span class="tier-sub">Star Citizen 5.0 and later</span></div>
+      <span class="info" tabindex="0" role="button" aria-label="More info">i<span class="tip">Star Citizen can send live game data to apps on your PC. With it, the app knows your ship, where you are, the contract you are tracking and your aUEC balance the moment they change, instead of waiting for the game log. Without it, everything still works from the game log. The connection only reads; it never sends anything to the game.</span></span>
+    </div>
+    <div class="hint" style="margin-top:0">In Star Citizen, open <strong>Options › Comms, FOIP, VR &amp; Head Tracking</strong> and scroll to the bottom:</div>
+    <ol class="hint" style="margin:4px 0 6px 18px; padding:0">
+      <li>Set <strong>Game Telemetry</strong> to <strong>Yes</strong>. Actions and Debug Info are not needed.</li>
+      <li>Leave <strong>Local Services Access</strong> on <strong>Local Only</strong>.</li>
+      <li>Copy the <strong>Passphrase</strong> and paste it here.</li>
+    </ol>
+    <div class="add">
+      <input type="password" id="telemetryPassphrase" placeholder="paste the passphrase from the game" autocomplete="off" spellcheck="false" />
+      <button type="button" id="telemetryClear">Remove</button>
+    </div>
+    <div class="hint" id="telemetryStatus">Not set up. The app is using the game log.</div>
+    <div class="setrow">
+      <label class="opt"><input type="checkbox" id="telemetryShare" /> Use telemetry in features that send data off this PC</label>
+      <span class="info" tabindex="0" role="button" aria-label="More info">i<span class="tip">Chat location and activity, mission reports and payout uploads. Off: those keep using what the game log says, as before. Everything else on your own screen uses telemetry either way.</span></span>
+    </div>
+    <div class="hint">The passphrase stays on this PC. If you regenerate it in the game (do that if it was ever on stream), paste the new one here.</div>
+  </div>
+
   <!-- Sits directly under Game log on purpose: the language file is FOUND from that path
        (<channel>/data/Localization/<g_language>/global.ini), so the two belong together and
        repointing the log is what changes this readout.
@@ -1122,10 +1148,39 @@
     const tokenEl = document.getElementById("syncToken");
     tokenEl.value = cfg.hasSyncToken ? cfg.syncTokenPreview : "";
     document.getElementById("syncStatus").textContent = cfg.hasSyncToken ? "" : "No token yet — paste one to connect.";
+    document.getElementById("telemetryShare").checked = !!cfg.telemetryShare;
+    document.getElementById("telemetryPassphrase").placeholder = cfg.hasTelemetryPassphrase
+      ? "saved (paste a new one to replace it)" : "paste the passphrase from the game";
+    refreshTelemetry();
     refreshAdmin();
     // Read from /api/payout-scan, not from `cfg`: the mode is never written to config.json, so
     // the config response can only ever say "off" whatever is actually running.
     refreshPayoutScan();
+  }
+
+  // Telemetry status, in plain words. The response carries no passphrase.
+  const TELE_WORDS = {
+    off: "Not set up. The app is using the game log.",
+    waiting: "Waiting for Star Citizen. The app is using the game log until it connects.",
+    connecting: "Connecting to Star Citizen…",
+    "no-passphrase-in-game": "Star Citizen has no telemetry passphrase yet. Turn Game Telemetry on in the game options.",
+    "wrong-passphrase": "Star Citizen refused this passphrase. Copy it again from the game options (it changes when you regenerate it) and paste it here.",
+    busy: "Star Citizen is refusing connections for a moment. Trying again shortly.",
+  };
+  async function refreshTelemetry() {
+    const el = document.getElementById("telemetryStatus");
+    if (!el) return;
+    let t;
+    try { t = await (await fetch("/api/telemetry", { cache: "no-store" })).json(); } catch { return; }
+    if (t.schema && t.schema.error && t.enabled) { el.textContent = "Cannot read the telemetry format from your game install (" + t.schema.error + "). The app is using the game log."; return; }
+    if (t.link === "connected" && t.active) {
+      const bits = [];
+      if (t.live && t.live.ship) bits.push(t.live.ship);
+      if (t.live && t.live.place) bits.push(t.live.place);
+      el.textContent = "Connected to Star Citizen." + (bits.length ? " Reading: " + bits.join(" · ") : "");
+      return;
+    }
+    el.textContent = TELE_WORDS[t.link] || TELE_WORDS.waiting;
   }
 
   // Elevation state: show "running as admin" or the opt-in "Restart as administrator" button.
@@ -1181,8 +1236,12 @@
       scFeedShowSeconds: showSecs("scFeedShowSeconds", 12),
       unlockAlertShowSeconds: showSecs("unlockAlertShowSeconds", 8),
       shareLogs: document.getElementById("shareLogs").checked,
+      telemetryShare: document.getElementById("telemetryShare").checked,
       theme: document.getElementById("theme").value,
     };
+    // Only a typed passphrase is sent; the field is never filled from the server.
+    const tele = document.getElementById("telemetryPassphrase").value.trim();
+    if (tele) body.telemetryPassphrase = tele;
     // Hotkeys are sent ONLY once they've been read from the config — see hotkeysLoaded. Omitted
     // fields are left untouched by the server, so an early Save can no longer wipe six hotkeys by
     // submitting the empty inputs it happens to be looking at.
@@ -1210,6 +1269,7 @@
     }
     await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     document.getElementById("syncToken").value = "";
+    document.getElementById("telemetryPassphrase").value = "";
     // Unmissable confirmation: flip the Save button to a green "Saved ✓" for ~1.6s (+ keep the toast).
     const b = document.getElementById("saveBtn");
     if (b) { b.textContent = "Saved ✓"; b.classList.add("ok"); setTimeout(() => { b.textContent = "Save"; b.classList.remove("ok"); }, 1600); }
@@ -1667,8 +1727,17 @@
   // Auto-save the plain checkboxes the instant they're toggled, so a change can never be lost by
   // closing/scrolling away without clicking Save. (Theme, hotkeys, hold-to-interact and the file
   // pickers already save on change; the sync token stays manual so a half-typed token isn't sent.)
-  ["syncEnabled", "shareLogs", "fabCapture", "fabClaim", "missionOcr", "repScan", "hwAccel", "amdCompat", "revertThemeOnFoot"]
+  ["syncEnabled", "shareLogs", "fabCapture", "fabClaim", "missionOcr", "repScan", "hwAccel", "amdCompat", "revertThemeOnFoot", "telemetryShare"]
     .forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener("change", save); });
+  // The passphrase saves on Enter or when the field loses focus with something typed in it.
+  const telePassEl = document.getElementById("telemetryPassphrase");
+  telePassEl.addEventListener("change", () => { if (telePassEl.value.trim()) save(); });
+  document.getElementById("telemetryClear").addEventListener("click", async () => {
+    await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clearTelemetryPassphrase: true }) });
+    telePassEl.value = "";
+    await loadCfg();
+  });
+  setInterval(() => { if (!document.hidden) refreshTelemetry(); }, 2000);
   // The sync field shows the truncated saved key; clear it on focus so a new token pastes
   // cleanly, and restore the preview on blur if nothing was typed.
   const syncTokenEl = document.getElementById("syncToken");

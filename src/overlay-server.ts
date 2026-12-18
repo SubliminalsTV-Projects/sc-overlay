@@ -3,6 +3,7 @@ import { networkInterfaces } from "node:os";
 import { writeFile } from "node:fs/promises";
 import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFile, readFileSync, readSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, dirname, basename, resolve, sep } from "node:path";
+import { execFile } from "node:child_process";
 
 import { LogWatcher } from "./watcher.js";
 import { parseLine } from "./parser.js";
@@ -55,6 +56,8 @@ import { maybeShareLog, clearSkippedBackups, logShareFault } from "./log-share.j
 import { EventFeed, EVENT_REFRESH_MS } from "./event-feed.js";
 import { GameDataClient } from "./game-data.js";
 import { reportBody as rewardReportBody } from "./event-rewards.js";
+import { Telemetry } from "./telemetry/index.js";
+import { chooseShip } from "./telemetry/ship.js";
 
 import {
   overlayDir, bundledDataDir, userDir, configPath, seedConfigPath, dataDir, sharedLogStatePath,
@@ -497,6 +500,16 @@ const missionClients = new Set<ServerResponse>();
 // bespoke themes so far; every other manufacturer (and "unknown") falls back to Mobiglas.
 let shipManufacturer: string | null = null;
 let shipName: string | null = null; // ship display name from the comms-join, e.g. "Grey's Basher"
+
+// ── Star Citizen 5.0 telemetry (src/telemetry/) ─────────────────────────────
+// Off until the player enters the game's telemetry passphrase in Settings. While frames arrive it
+// is preferred over the log for the facts both provide; the moment they stop, the log takes over.
+// 🔑 `config.telemetryShare` gates telemetry readings for anything that LEAVES this PC: with it off,
+// those features use the log's answer exactly as before (see sharedOrLog below).
+const telemetry = new Telemetry({ cacheDir: join(dataDir, "telemetry") });
+void telemetry.configure(config.telemetryPassphrase, config.logPath);
+/** Whether telemetry may supply a value that is about to leave this PC. */
+function telemetryMayShare(): boolean { return config.telemetryShare === true; }
 const MFR_THEME: Record<string, "drake" | "anvil" | "greys" | "esperia" | "misc" | "banu" | "gatac" | "mirai" | "origin" | "aegis" | "crusader" | "rsi" | "kruger" | "argo" | "cnou"> = { drake: "drake", anvil: "anvil", greys: "greys", esperia: "esperia", misc: "misc", banu: "banu", gatac: "gatac", mirai: "mirai", origin: "origin", aegis: "aegis", crusader: "crusader", rsi: "rsi", kruger: "kruger", argo: "argo", "consolidated outland": "cnou" };
 // Manufacturer codes (the vehicle-entity prefix) → a manufacturer key; display-name leads use
 // the same keys. Extend both this and MFR_THEME as more manufacturer themes are added.
@@ -560,7 +573,7 @@ function startDemo(theme: ManufacturerTheme): void {
  *  SUBSCRIBER: pinning a specific manufacturer regardless of ship. A live trial demo wins. */
 function effectiveTheme(): ManufacturerTheme {
   if (demoTheme) return demoTheme;
-  if (config.theme === "auto") return (shipManufacturer && MFR_THEME[shipManufacturer]) || "mobiglas";
+  if (config.theme === "auto") { const m = currentShip().manufacturer; return (m && MFR_THEME[m]) || "mobiglas"; }
   if (config.theme === "mobiglas") return "mobiglas";
   return entitled() ? config.theme : "mobiglas"; // a pinned manufacturer is subscriber-only
 }
@@ -580,12 +593,43 @@ function hexToRgb(hex: string): string {
 // manufacturer key → its entity code (invert MFR_BY_CODE; first code wins).
 const MFR_CODE_BY_NAME: Record<string, string> = {};
 for (const [code, name] of Object.entries(MFR_BY_CODE)) if (!(name in MFR_CODE_BY_NAME)) MFR_CODE_BY_NAME[name] = code;
+/** The ship the player is in: telemetry while it is live and the player controls a vehicle, the log
+ *  otherwise (src/telemetry/ship.ts). `sharing` = the answer is about to leave this PC, which takes
+ *  telemetry only with `telemetryShare` on. */
+function currentShip(sharing = false) {
+  return chooseShip(telemetry.active() ? telemetry.state.ship : null,
+    { manufacturer: shipManufacturer, name: shipName }, sharing, telemetryMayShare(),
+    (code, display) => MFR_BY_CODE[code] ?? manufacturerFromShipName(display));
+}
+/** Re-broadcast when the effective ship changes because of telemetry (it joining, leaving, or the
+ *  player taking another seat). The log path broadcasts for itself. */
+let lastShipKey = "";
+function shipMaybeChanged(): void {
+  const s = currentShip();
+  const key = `${s.manufacturer}|${s.name}`;
+  if (key === lastShipKey) return;
+  lastShipKey = key;
+  broadcastMissions(); miningSend(miningAppearance());
+}
+/** The ship name hauling looks hulls up by. Through telemetry that is the game's class id resolved to
+ *  ships.json's own display name, so the lookup is exact instead of a name match. */
+function detectedShip(): string | null {
+  const s = currentShip();
+  if (s.className) { const h = haulingData.ship(s.className); if (h) return h.displayName ?? s.name; }
+  return s.name;
+}
+telemetry.state.on("ship", shipMaybeChanged);
+telemetry.state.on("active", shipMaybeChanged);
+
 /** The flown ship's manufacturer theme + accent, DECOUPLED from config.theme/entitlement/demo —
  *  for external consumers (stream overlays via GET /api/ship + the SSE) that re-tint to the ship,
  *  independent of what skin the streamer has pinned on their own HUD. `theme` falls back to
  *  "mobiglas" for a manufacturer with no bespoke skin, so registering a new theme (MFR_THEME +
  *  THEME_ACCENT + the CSS block) makes it auto-report here with ZERO change to this endpoint. */
 function shipInfo() {
+  // Local, not "sharing": this feeds the player's OWN stream overlays (Sub's streaming PC tints to
+  // his ship over the LAN). It goes to no server.
+  const { manufacturer: shipManufacturer, name: shipName } = currentShip();
   const theme: ManufacturerTheme = (shipManufacturer && MFR_THEME[shipManufacturer]) || "mobiglas";
   const accent = THEME_ACCENT[theme];
   return {
@@ -1504,6 +1548,33 @@ function dropStaleLocation(): void {
 }
 setInterval(dropStaleLocation, LOC_CHECK_MS).unref();
 
+/* Telemetry says it in seconds instead of 15 minutes.
+ *  • Back at the main menu (FRONT_END): the player has left the PU, so the shard is no longer true.
+ *    The log's next `Join PU` line sets it again.
+ *  • The stream stopped AND no StarCitizen.exe is running: the game closed or crashed.
+ *    ⚠️ Not "and the log went quiet": measured 2026-12-18 on a live PTU session, game.log had gaps
+ *    of up to 266 s while the game ran, so a quiet log proves nothing in under five minutes. And not
+ *    the stream alone: a player can switch telemetry off mid-session. One process lookup per stream
+ *    loss is cheap; the mtime rule above stays as the backstop.
+ *  These only ever WITHDRAW a location, never publish one, so they need no telemetryShare check. */
+telemetry.state.on("game", (st: string | null) => {
+  if (st === "FRONT_END" && chat.hasLocation()) {
+    console.log("[chat] telemetry: back at the main menu — dropping location");
+    chat.applyShard(null, null);
+  }
+});
+telemetry.state.on("active", (on: boolean) => {
+  if (on || !chat.hasLocation() || process.platform !== "win32") return;
+  setTimeout(() => {
+    if (telemetry.active() || !chat.hasLocation()) return;
+    execFile("tasklist", ["/FI", "IMAGENAME eq StarCitizen.exe", "/NH"], { windowsHide: true, timeout: 10_000 }, (err, out) => {
+      if (err || /StarCitizen\.exe/i.test(String(out))) return; // still running, or we cannot tell
+      console.log("[chat] telemetry stopped and Star Citizen is not running — dropping location");
+      chat.applyShard(null, null);
+    });
+  }, 5_000).unref();
+});
+
 const miningClients = new Set<ServerResponse>();
 // ── Where the player is ─────────────────────────────────────────────────────
 // The body-name map rides in the dataset (`pyro2` -> "Monox"), so it refreshes per
@@ -1853,6 +1924,21 @@ sync.setProvider(() => ({
 // Any tracker state change (receipt, manual toggle, verify, mission switch) → resync.
 tracker.on("change", () => sync.markDirty());
 
+/* Mission payouts from the aUEC balance (telemetry). The game stopped writing "Awarded N aUEC" to
+ * the log, so the completion card and the idle panel's earnings had no source left but the board
+ * scanner. A rise in `uec_balance` is fed in as the same "reward" event that line used to produce,
+ * and the tracker's existing correlation does the rest: it counts only when it lands within
+ * REWARD_WINDOW_MS (6 s) of a "Contract Complete". Measured on 4.10: a bounty's +98,250 arrived
+ * 0.3 s after its completion.
+ * ⚠️ Any rise counts as a candidate, so a commodity sale in the same six seconds as a completion
+ * would be read as its payout. Rare enough to accept; the window is what bounds it.
+ * Local only: the completion upload carries no amount, so this needs no telemetryShare check. */
+telemetry.state.on("uec", (balance: number, previous: number | null) => {
+  if (previous == null) return; // the first reading of a session is a balance, not a change
+  const delta = balance - previous;
+  if (delta > 0) tracker.apply({ kind: "reward", ts: new Date().toISOString(), amount: delta });
+});
+
 // What the player was flying when a mission completed, for the crowdsourced report (Sub's ask,
 // 2026-08-09). Captured the moment the completion appears rather than when they answer, because
 // the card outlives the moment: they can get out, board something else, or quit to the hangar
@@ -1861,7 +1947,8 @@ let completionShip: { key: string; ship: string | null; manufacturer: string | n
 tracker.on("change", () => {
   const c = tracker.view().completion;
   if (!c?.contractKey || completionShip?.key === c.contractKey) return;
-  completionShip = { key: c.contractKey, ship: shipName, manufacturer: shipManufacturer };
+  const at = currentShip(true); // goes to subliminal.gg with the mission report
+  completionShip = { key: c.contractKey, ship: at.name, manufacturer: at.manufacturer };
 });
 
 /** Force a resync now (token set / startup / verify). */
@@ -2489,6 +2576,13 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
   // The flown ship's manufacturer theme + accent, independent of the pinned display theme.
   // For external consumers (e.g. Streamer.bot) that re-tint stream overlays to the current ship.
   // Also emitted push-live on the /missions/events SSE as the `ship` field of each payload.
+  // Telemetry connection status for Settings. Carries no passphrase.
+  if (url === "/api/telemetry" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ ...telemetry.status(), share: telemetryMayShare() }));
+    return;
+  }
+
   if (url === "/api/ship" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
     res.end(JSON.stringify(shipInfo()));
@@ -3196,7 +3290,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
   if (url.startsWith("/api/hauling/advisor") && req.method === "GET") {
     const qs = new URL(req.url ?? "", "http://x").searchParams;
     const goal = qs.get("goal") === "money" ? "money" : "rep";
-    const ship = qs.get("ship") || config.haulingShip || shipName || null;
+    const ship = qs.get("ship") || config.haulingShip || detectedShip() || null;
     /* 🔑 THE FAMILIES ARE NOT ONE BOARD. Planetary 455, Hauling 161, Stellar 160, Interstellar 49,
        Local 28 — and the player picks a board before they pick a contract, so ranking across all
        of them at once answers a question nobody asked. Sub: "we also have planetary and stellar
@@ -3236,7 +3330,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
        is not in ships.json but the log's own name is. */
     const named = (ship || "").trim();
     const hull = named
-      ? (haulingData.ship(named) ?? (shipName ? haulingData.ship(shipName.trim()) : null))
+      ? (haulingData.ship(named) ?? (detectedShip() ? haulingData.ship(detectedShip()!.trim()) : null))
       : null;
     const maxBoxScu = hull ? largestBoxScu(gridsOf(hull)) : null;
     /** Named a ship we cannot find: rank everything, and say we could not check the fit. */
@@ -3264,7 +3358,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     // The rate to quote the climb against: what the player is actually managing, else the plan's
     // forecast. See haulingClimb — a modelled per-run time would be a floor, not an answer.
     const rates = buildHaulingPlan(hauling.view(), haulingData, {
-      ship: config.haulingShip, detectedShip: shipName, pins: {}, hidden: [],
+      ship: config.haulingShip, detectedShip: detectedShip(), pins: {}, hidden: [],
       rewards: (k) => tracker.rewardsForKey(k), placeNames: config.haulingPlaces,
     }).rates;
     const perHour = rates.actual?.repPerHour ?? rates.projected?.repPerHour ?? null;
@@ -3519,7 +3613,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
       ship: typeof body.ship === "string" ? body.ship : config.haulingShip,
       // …and if neither the pick nor the hauling log line names a hull, use the ship the app's
       // own detector already resolved for the skin. See PlanOptions.detectedShip.
-      detectedShip: shipName,
+      detectedShip: detectedShip(),
       objective: body.objective === "fewest-stops" ? "fewest-stops" : "auec-per-hour",
       // Where the player says they are standing. See PlanOptions.startAt.
       startAt: typeof body.startAt === "string" && body.startAt ? body.startAt : null,
@@ -3788,10 +3882,10 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     // (it's public by design and the widget needs it to start login).
     // ⚠️ This server also answers on the LAN for OBS browser sources, so anything omitted from
     // this destructure is readable by every device on the network — add new secrets HERE.
-    const { syncToken, twitchUserToken, twitchRefreshToken: _refresh, ...rest } = config;
+    const { syncToken, twitchUserToken, twitchRefreshToken: _refresh, telemetryPassphrase, ...rest } = config;
     const syncTokenPreview = syncToken ? `${syncToken.slice(0, 9)}…${syncToken.slice(-4)}` : "";
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ...rest, premium: entitled(), hasSyncToken: !!syncToken, syncTokenPreview, hasTwitchLogin: !!twitchUserToken, lanHost, port: PORT }));
+    res.end(JSON.stringify({ ...rest, premium: entitled(), hasSyncToken: !!syncToken, syncTokenPreview, hasTwitchLogin: !!twitchUserToken, hasTelemetryPassphrase: !!telemetryPassphrase, lanHost, port: PORT }));
     return;
   }
 
@@ -3878,6 +3972,15 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
       config.syncEnabled = true;
     }
     if (body.clearToken === true) config.syncToken = "";
+    // Telemetry passphrase: same contract as the sync token. Only a non-empty value replaces it (the
+    // page never receives the saved one back), and clearTelemetryPassphrase removes it.
+    const touchedTelemetry = (typeof body.telemetryPassphrase === "string" && body.telemetryPassphrase.trim().length > 0)
+      || body.clearTelemetryPassphrase === true;
+    if (typeof body.telemetryPassphrase === "string" && body.telemetryPassphrase.trim())
+      config.telemetryPassphrase = body.telemetryPassphrase.trim();
+    if (body.clearTelemetryPassphrase === true) config.telemetryPassphrase = "";
+    if (typeof body.telemetryShare === "boolean") config.telemetryShare = body.telemetryShare;
+    if (touchedTelemetry || touchedLogPath) void telemetry.configure(config.telemetryPassphrase, config.logPath);
     if (typeof body.fabCapture === "boolean") config.fabCapture = body.fabCapture;
     if (typeof body.missionOcr === "boolean") config.missionOcr = body.missionOcr;
     if (typeof body.fabClaim === "boolean") config.fabClaim = body.fabClaim;
@@ -4497,6 +4600,8 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
       // when SC_NO_SYNC is set (the throwaway first-run profile), and reporting only the setting
       // made diagnostics say sync was on while every push was being refused.
       sync: { enabled: config.syncEnabled === true, active: sync.active, token: syncToken },
+      // Connection state only: never the passphrase.
+      telemetry: { ...telemetry.status(), share: telemetryMayShare() },
       screenReading: {
         fabCapture: config.fabCapture === true,
         missionOcr: config.missionOcr === true,
@@ -4547,7 +4652,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
           if (!existsSync(p)) return { lines: [], note: "no sidecar.log — dev runs log to the terminal instead" };
           const st = statSync(p);
           let text = readFileSync(p, "utf8");
-          for (const secret of [config.syncToken, config.twitchUserToken, config.twitchRefreshToken]) {
+          for (const secret of [config.syncToken, config.twitchUserToken, config.twitchRefreshToken, config.telemetryPassphrase]) {
             if (secret && secret.length >= 8) text = text.split(secret).join("[redacted]");
           }
           const all = text.split(/\r?\n/).filter((l) => l.trim().length);
@@ -5000,8 +5105,8 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     const at = completionShip && completionShip.key === key ? completionShip : null;
     const saved = missionFeedback.record({
       ...(body as object),
-      ship: at ? at.ship : shipName,
-      shipManufacturer: at ? at.manufacturer : shipManufacturer,
+      ship: at ? at.ship : currentShip(true).name,
+      shipManufacturer: at ? at.manufacturer : currentShip(true).manufacturer,
       changelist: tracker.view().build,
       appVersion: APP_VERSION,
     });
