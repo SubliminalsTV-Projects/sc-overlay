@@ -37,6 +37,7 @@
     "test:ptumode": "tsx src/ptu-mode.test.ts",
     "test:ptunopollution": "tsx src/ptu-nopollution.test.ts",
     "test:datasetflip": "tsx src/dataset-flip.test.ts",
+    "test:gamedata": "tsx src/game-data.test.ts && tsx src/game-data-sidecar.test.ts",
     "test:mining": "tsx src/mining-debris.test.ts",
     "test:report": "tsx src/report-blueprints.test.ts",
     "test:screenocr": "tsx src/screen-resurrect.test.ts",

@@ -1317,6 +1317,9 @@ export interface MissionTrackerOptions {
    * current without re-shipping. Always falls back to bundled data when offline.
    */
   remoteBaseUrl?: string;
+  /** The "Game data updates" setting (game-data.ts). false = local only: `remoteBaseUrl` is still
+   *  used to build image links, but no dataset is downloaded. Default: allowed. */
+  allowFetch?: () => boolean;
 }
 
 /** Normalize a mission title for screen-OCR matching: uppercase, strip everything but
@@ -1403,6 +1406,7 @@ export class MissionTracker extends EventEmitter {
   private stateDir: string;
   private statePath: string;
   private remoteBaseUrl?: string;
+  private allowFetch: () => boolean = () => true;
 
   private dataset: Dataset | null = null;
   /** Per-blueprint crafting detail (recipe/dismantle/stats/manufacturer), following the
@@ -1655,6 +1659,7 @@ export class MissionTracker extends EventEmitter {
     this.detail = new BlueprintDetailStore(opts.dataDir);
     this.phrasebook = new Phrasebook(opts.dataDir);
     this.remoteBaseUrl = opts.remoteBaseUrl;
+    if (opts.allowFetch) this.allowFetch = opts.allowFetch;
     this.stateDir =
       opts.stateDir ??
       join(process.env.APPDATA ?? process.env.HOME ?? ".", "sc-blueprint-tracker");
@@ -1702,6 +1707,26 @@ export class MissionTracker extends EventEmitter {
   reloadEvents(): void {
     this.loadEvents();
     this.emit("change");
+  }
+
+  /** Re-read every game dataset from disk: the game-data client (game-data.ts) has just put a newer
+   *  publish in place. Picks the dataset exactly as a patch detect does, so the build's own publish
+   *  still wins over the lane's `latest`. */
+  reloadGameData(): void {
+    this.loadRepScopes();
+    this.loadDataset(this.detectedChangelist ?? undefined);
+    this.emit("change");
+  }
+
+  /** Which lane of published game data the watched game reads: a test-server log is "ptu", anything
+   *  else (including no log yet) is "live". Same rule as `ensureDataset`'s slot. */
+  get dataLane(): "live" | "ptu" {
+    return isLiveEnvTag(this.logEnv) ? "live" : "ptu";
+  }
+
+  /** The version of the blueprint dataset currently loaded, or null before one is. */
+  get loadedDataVersion(): string | null {
+    return this.dataset?.version ?? null;
   }
 
   // ---- dataset / patch ----
@@ -1897,7 +1922,7 @@ export class MissionTracker extends EventEmitter {
    *  not already present. Offline-safe + validated before caching; a failure is a no-op. */
   private async fetchIfMissing(file: string, slot = ""): Promise<void> {
     const local = join(this.dataDir, file);
-    if (existsSync(local) || !this.remoteBaseUrl) return;
+    if (existsSync(local) || !this.remoteBaseUrl || !this.allowFetch()) return;
     try {
       const res = await fetch(`${this.remoteBaseUrl}${slot}/${file}`);
       if (res.ok) {

@@ -171,15 +171,22 @@ export class MiningTracker extends EventEmitter {
     super();
     this.stateDir = opts.stateDir;
     this.statePath = join(opts.stateDir, "mining.json");
-    try {
-      this.data = JSON.parse(readFileSync(join(opts.dataDir, "mineables.json"), "utf8")) as MineablesData;
-    } catch {
-      this.data = null; // not silent: every read then reports why: "no rock table loaded"
-    }
+    this.reloadTable(opts.dataDir);
     this.load();
     // Fire "refinery-done" as jobs cross zero, and prune long-finished ones.
     this.ticker = setInterval(() => this.tick(), 2000);
     if (typeof this.ticker.unref === "function") this.ticker.unref();
+  }
+
+  /** (Re)read the rock table. Also called when the game-data client (game-data.ts) has just put
+   *  a newer `mineables.json` in place, so a new patch's rocks apply without a restart. */
+  reloadTable(dataDir: string): void {
+    try {
+      this.data = JSON.parse(readFileSync(join(dataDir, "mineables.json"), "utf8")) as MineablesData;
+    } catch {
+      this.data = null; // not silent: every read then reports why: "no rock table loaded"
+    }
+    this.maxSig = null; // derived from the table, so it follows it
   }
 
   // ---- signature scanner ----
