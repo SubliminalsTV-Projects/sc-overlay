@@ -417,6 +417,61 @@
     <div class="hint" id="locUnknown" style="display:none; color:#ffb4a8"></div>
   </div>
 
+  <!-- GAME DATA UPDATES (Sub, 2026-12-18). App-wide on purpose: the datasets feed blueprints,
+       mining, hauling and events, not one widget.
+       🔑 SELF-CONTAINED: its own markup, its own script, its own partial POST. It is NOT part of the
+       page's load()/save(), so the whole block can move (e.g. into a per-widget settings tab) as
+       one piece without touching anything else on the page. -->
+  <div class="card" id="gameDataCard">
+    <div class="label">Game data updates</div>
+    <div class="setrow">
+      <label class="opt"><input type="checkbox" id="gameDataUpdates" checked /> Keep game data up to date from subliminal.gg</label>
+      <span class="info" tabindex="0" role="button" aria-label="More info">i<span class="tip">When Star Citizen patches, the new blueprint pools, missions, rep ranks, mining rocks, cargo orders and ships are published on subliminal.gg. With this on, the app checks once an hour and downloads only files that changed, each checked against its fingerprint before it is used. Turn it off to stay <strong>local only</strong>: the app then makes no request for game data and uses what came with the app plus whatever it last downloaded.</span></span>
+    </div>
+    <div class="hint" id="gameDataStatus">Checking…</div>
+    <script>
+    (() => {
+      const box = document.getElementById("gameDataUpdates");
+      const line = document.getElementById("gameDataStatus");
+      const when = (iso) => {
+        if (!iso) return "";
+        const d = new Date(iso);
+        const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
+        return d.toDateString() === new Date().toDateString() ? time : d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + time;
+      };
+      const WHY = { offline: "could not reach subliminal.gg", failed: "a download did not check out, kept the data in hand" };
+      function render(s) {
+        box.checked = s.enabled;
+        const lane = s[s.lane] || {};
+        const parts = [];
+        parts.push("Data in use: " + (s.inUse || "none loaded yet") + " (" + (s.lane === "ptu" ? "PTU" : "LIVE") + ")");
+        if (lane.adopted) parts.push("latest download " + lane.adopted.version + ", revision " + lane.adopted.revision +
+          (lane.adopted.rolledBack ? " (rolled back)" : ""));
+        else parts.push("only the data that came with the app");
+        if (!s.enabled) parts.push("local only, no checks");
+        else if (s.checking) parts.push("checking now");
+        else if (lane.lastCheckAt) parts.push("last checked " + when(lane.lastCheckAt) +
+          (WHY[lane.lastResult] ? " (" + WHY[lane.lastResult] + ")" : ""));
+        else parts.push("not checked yet");
+        line.textContent = parts.join(" · ");
+      }
+      async function refresh() {
+        try { render(await (await fetch("/api/game-data")).json()); }
+        catch { line.textContent = "Game data status unavailable."; }
+      }
+      box.addEventListener("change", async () => {
+        try {
+          await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ gameDataUpdates: box.checked }) });
+        } catch { /* the status line below says what stuck */ }
+        refresh();
+      });
+      refresh();
+      setInterval(refresh, 60_000);
+    })();
+    </script>
+  </div>
+
   <div class="card">
     <div class="cardhead">
       <div class="label">Appearance</div>

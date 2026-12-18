@@ -53,6 +53,7 @@ import { ContractMatcher } from "./contract-match.js";
 import { PayoutScanner, type PayoutObservation } from "./payout-scan.js";
 import { maybeShareLog, clearSkippedBackups, logShareFault } from "./log-share.js";
 import { EventFeed, EVENT_REFRESH_MS } from "./event-feed.js";
+import { GameDataClient } from "./game-data.js";
 import { reportBody as rewardReportBody } from "./event-rewards.js";
 
 import {
@@ -383,6 +384,22 @@ function seedDataDir(): void {
 }
 seedDataDir();
 
+// Game data from subliminal.gg (see src/game-data.ts): put the last downloaded publish back over
+// what seedDataDir() just copied, BEFORE any reader loads, so the first read is already the freshest
+// copy we hold. Offline and setting-independent: "local only" still means the last download.
+// SC_GAME_DATA_URL points a dev run at a local fixture instead of the live site.
+const gameData = new GameDataClient({
+  dataDir, bundledDataDir,
+  storeDir: join(userDir, "game-data"),
+  baseUrl: process.env.SC_GAME_DATA_URL || "https://subliminal.gg/sc",
+  enabled: () => config.gameDataUpdates !== false,
+  // Only read once start() runs, after the tracker below exists.
+  lane: () => tracker.dataLane,
+  onUpdated: (keys) => onGameDataUpdated(keys),
+  log: (m) => console.log(m),
+});
+gameData.restore();
+
 // The dynamic-event registry phones home, because a reward or point value is discovered by
 // PLAYING and would otherwise be stranded behind an app release. `start()` must run AFTER
 // seedDataDir() (which has just clobbered the working copy with the bundle) and BEFORE the
@@ -401,11 +418,16 @@ eventFeed.start();
 // ── Mission / blueprint tracker ─────────────────────────────────────────────
 // remoteBaseUrl: pull a patch's pool data from subliminal.gg if it isn't bundled
 // (offline-first — always falls back to the shipped data/ files).
-const tracker = new MissionTracker({ dataDir, remoteBaseUrl: "https://subliminal.gg/sc" });
+const tracker = new MissionTracker({
+  dataDir, remoteBaseUrl: "https://subliminal.gg/sc",
+  allowFetch: () => config.gameDataUpdates !== false,
+});
 
 /** Re-check the events feed and re-read the file only if it actually changed. Best-effort by
  *  construction: `refresh()` never throws and never leaves us worse off than the copy in hand. */
 async function refreshEvents(): Promise<boolean> {
+  // "Game data updates" off = local only, and the events registry is game data too.
+  if (config.gameDataUpdates === false) return false;
   const changed = await eventFeed.refresh();
   if (changed) {
     tracker.reloadEvents();
@@ -416,6 +438,19 @@ async function refreshEvents(): Promise<boolean> {
 }
 void refreshEvents();
 setInterval(() => { void refreshEvents(); }, EVENT_REFRESH_MS).unref?.();
+
+/** A check put a newer publish into dataDir: re-read what changed, without a restart. Each reader
+ *  keeps reading its own fixed names; this only tells it to look again. `locations-xyz` is cached
+ *  by the Verse Finder (verse-routes.ts `proxCache`) for the session, so it applies at next start. */
+function onGameDataUpdated(keys: string[]): void {
+  const has = (...k: string[]) => k.some((x) => keys.includes(x));
+  if (has("blueprints", "blueprint-detail", "lang", "mission-facts", "rep-scopes")) tracker.reloadGameData();
+  if (has("hauling-orders", "ships")) haulingData.load();
+  if (has("mineables")) mining.reloadTable(dataDir);
+}
+gameData.start();
+// The watched game moved between LIVE and a test server: check that lane now, not in an hour.
+tracker.on("change", () => gameData.noteLane());
 // Name->UUID catalog for the screen-read OCR endpoint; loaded lazily on first use.
 let screenCatalog: CatalogEntry[] | null = null;
 
@@ -3877,6 +3912,12 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     if (typeof body.twitchClientId === "string") config.twitchClientId = body.twitchClientId.trim();
     if (typeof body.scFeedOpen === "boolean") config.scFeedOpen = body.scFeedOpen;
     if (typeof body.unlockAlertOpen === "boolean") config.unlockAlertOpen = body.unlockAlertOpen;
+    if (typeof body.gameDataUpdates === "boolean") {
+      const turnedOn = body.gameDataUpdates && config.gameDataUpdates === false;
+      config.gameDataUpdates = body.gameDataUpdates;
+      // Switched back on: catch up now rather than at the next hourly check.
+      if (turnedOn) { void gameData.check(); void refreshEvents(); }
+    }
     if (body.scFeedLinkTarget === "site" || body.scFeedLinkTarget === "source") config.scFeedLinkTarget = body.scFeedLinkTarget;
     if (typeof body.scFeedVoice === "boolean") config.scFeedVoice = body.scFeedVoice;
     if (typeof body.scFeedSound === "boolean") config.scFeedSound = body.scFeedSound;
@@ -4050,6 +4091,17 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
   // Always 200 with a list — an empty list is a legitimate answer ("no events declared") and
   // must not be reported as an error the widget then has to distinguish from a real failure.
   // ?reload=1 re-reads events.json so a point value measured mid-event applies without a restart.
+  // Which game data this install is using, for the quiet line in Settings. ?check=1 checks now,
+  // from this machine only (a GET from the LAN must not start downloads), and is still a no-op when
+  // "Game data updates" is off: the client refuses inside check().
+  if (url === "/api/game-data" && req.method === "GET") {
+    const q = new URLSearchParams((req.url ?? "").split("?")[1] ?? "");
+    if (q.get("check") === "1" && fromThisMachine(req)) await gameData.check();
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ ...gameData.status(), inUse: tracker.loadedDataVersion }));
+    return;
+  }
+
   if (url?.startsWith("/api/events") && req.method === "GET") {
     const q = new URL(req.url ?? "", "http://x").searchParams;
     // ?reload=1 re-reads the file off disk (for a hand edit); ?refresh=1 re-checks the site
@@ -4434,6 +4486,8 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
         // count. Deliberately NOT derived from `patch` above: that is the DATASET label and
         // currently reads 4.10.0-PTU even for a live build.
         logEnv: tracker.view().logEnv ?? "(no header seen)", envIsLive: tracker.view().envIsLive,
+        // Which published game data this install adopted, and how the last check ended.
+        gameData: gameData.status(),
         configPath,
         configSave: lastSaveError
           ? { ok: false, at: lastSaveError.at, error: lastSaveError.error }

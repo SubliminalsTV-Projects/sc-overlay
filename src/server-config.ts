@@ -49,6 +49,11 @@ export interface Config {
   syncToken: string;
   /** Whether to push collected blueprints + tracked mission to subliminal.gg. */
   syncEnabled: boolean;
+  /** "Game data updates" (Sub, 2026-12-18): fetch new Star Citizen datasets from subliminal.gg
+   *  (game-data.ts, and the events feed). false = local only: bundled data plus whatever was
+   *  last downloaded, and no request at all. Default ON, so a new patch reaches players with no
+   *  app release. */
+  gameDataUpdates: boolean;
   /** Opt-in: capture item renders from the in-game Fabrication Kiosk and contribute
    *  them to subliminal.gg's blueprint catalog. Read by electron/capture.cjs each poll. */
   fabCapture: boolean;
@@ -365,6 +370,7 @@ export const DEFAULTS: Config = {
   logPath: "C:\\Program Files\\Roberts Space Industries\\StarCitizen\\GAME\\game.log",
   syncToken: "",
   syncEnabled: false,
+  gameDataUpdates: true,
   fabCapture: false,
   missionOcr: false,
   fabClaim: false,
