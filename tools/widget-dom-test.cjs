@@ -138,7 +138,7 @@ const PAGE_KEYS = {
   "unlockalert.html": "unlockAlert", "mining.html": "mining", "chat.html": "chat",
   "hauling.html": "hauling", "twitchchat.html": "twitchChat", "scfeed.html": "scFeed",
   "notepad.html": "notepad", "party.html": "party", "webview.html": "webView",
-  "bindingwidget.html": "bindingChart",
+  "bindingwidget.html": "bindingChart", "config.html": "config",
 };
 
 /** Suites that loop the whole registry. They HOST every widget, so a page that no longer fits its
@@ -7480,6 +7480,124 @@ const CHATLINKS = `(async () => {
   return out;
 })()`;
 
+/* The settings window's left menu and search (Sub, 2026-12-18). Every assertion here is about
+   WHERE a setting is drawn; none may change what is saved. The last block proves that by capturing
+   the body save() would POST while the field's page is hidden and a search is filtering, with
+   fetch stubbed so this suite never writes anybody's config. */
+const SETTINGSNAV = `(async () => {
+  const out = [];
+  const ok = (n, c, d) => out.push({ name: n, pass: !!c, detail: d === undefined ? "" : String(d) });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  await sleep(600); // let loadCfg() fill the generated hotkey rows and the source URLs
+  // The open page is remembered in localStorage, on an origin a run can share with Sub's real app.
+  // Hand his choice back at the end rather than leaving whatever this suite clicked last.
+  let savedTab = null;
+  try { savedTab = localStorage.getItem("scoSettingsTab"); } catch (e) { /* storage blocked */ }
+  const PAGES = ["general", "blueprint", "mining", "party", "scFeed", "unlockAlert"];
+  const btns = [...document.querySelectorAll("#tabs button[data-tab]")];
+  ok("the menu lists General and one page per widget, by registry key",
+    btns.map((b) => b.dataset.tab).join(",") === PAGES.join(","), btns.map((b) => b.dataset.tab).join(","));
+  const cards = [...document.querySelectorAll("#pages > .card")];
+  const own = (el) => el.getAttribute("data-tab") || "general";
+  const shown = (el) => getComputedStyle(el).display !== "none";
+  const orphans = cards.filter((c) => PAGES.indexOf(own(c)) < 0).map((c) => own(c));
+  ok("every card belongs to a page the menu can open", orphans.length === 0, orphans.join(","));
+
+  const go = typeof window.__settingsShowTab === "function" ? window.__settingsShowTab : null;
+  const find = typeof window.__settingsSearch === "function" ? window.__settingsSearch : null;
+  ok("the page exposes its page switch and its search", !!go && !!find);
+  if (!go || !find) return out;
+
+  // Each page draws its own cards and nothing else. Cards hidden by their own logic (an inline
+  // display:none, e.g. Partners with no partners) are left out of both sides.
+  const live = cards.filter((c) => c.style.display !== "none");
+  for (const p of PAGES) {
+    go(p);
+    const wrong = live.filter((c) => shown(c) !== (own(c) === p)).map((c) => own(c) + ":" + ((c.querySelector(".label") || {}).textContent || "?"));
+    const mine = live.filter((c) => own(c) === p && shown(c)).length;
+    ok("page " + p + " shows exactly its own cards", wrong.length === 0 && mine > 0, mine + " shown; wrong: " + wrong.join(" | "));
+  }
+
+  // The settings that moved off General live exactly once, on the page that names them.
+  const HOME = { miningHotkey: "mining", fabClaimHotkey: "blueprint", scFeedShowSeconds: "scFeed",
+    unlockAlertShowSeconds: "unlockAlert", missionOcr: "blueprint", fabClaim: "blueprint", repScan: "blueprint",
+    openPartyFolder: "party", partyWHotkeyBtn: "party", scFeedWHotkeyBtn: "scFeed", unlockAlertWHotkeyBtn: "unlockAlert",
+    overlayHotkey: "general", syncToken: "general", theme: "general" };
+  for (const id of Object.keys(HOME)) {
+    const n = document.querySelectorAll("#" + id).length;
+    const el = document.getElementById(id);
+    const card = el && el.closest(".card");
+    const at = card ? own(card) : "(none)";
+    ok(id + " is drawn once, on the " + HOME[id] + " page", n === 1 && at === HOME[id], n + " copies, on " + at);
+  }
+  const genRows = [...document.querySelectorAll("#widgetHotkeyRows .hkrow")].map((r) => r.textContent);
+  ok("General's widget-hotkey list no longer repeats a widget that has its own page",
+    genRows.length > 0 && !genRows.some((t) => /Loot Split|SC Feed|Unlock Alerts/.test(t)), genRows.length + " rows");
+
+  // Search looks across every page, and says where each hit lives.
+  go("general");
+  find("browser source");
+  const hitPages = [...new Set(cards.filter(shown).map(own))].sort();
+  ok("a search finds settings on every page, not just the open one", hitPages.length === PAGES.length, hitPages.join(","));
+  ok("while searching, each hit carries the name of its page",
+    document.documentElement.classList.contains("searching") && cards.filter(shown).every((c) => !!c.getAttribute("data-where")));
+  const counted = btns.filter((b) => (b.querySelector(".qn") || {}).textContent).length;
+  ok("the menu counts the hits on each page", counted === PAGES.length, counted + " of " + PAGES.length);
+
+  // A row match shows that row and hides its neighbors, so a long card does not drown the hit.
+  find("journal");
+  const hk = document.getElementById("notepadHotkeyBtn"), wv = document.getElementById("webViewHotkeyBtn");
+  ok("a matching row shows alone inside its card",
+    hk && shown(hk.closest(".hkrow")) && shown(hk.closest(".card")) && wv && !shown(wv.closest(".hkrow")),
+    "journal row " + (hk && shown(hk.closest(".hkrow"))) + ", web page row " + (wv && shown(wv.closest(".hkrow"))));
+  // The same inside a NESTED list: the generated widget-hotkey rows sit in their own container, so
+  // hiding the card's other children is not enough there; each row has to be filtered itself.
+  find("event tracker");
+  const ev = document.getElementById("battagliaWHotkeyBtn"), ha = document.getElementById("haulingWHotkeyBtn");
+  ok("a matching row inside a nested list shows alone too",
+    ev && shown(ev.closest(".hkrow")) && ha && !shown(ha.closest(".hkrow")),
+    "event tracker row " + (ev && shown(ev.closest(".hkrow"))) + ", hauling row " + (ha && shown(ha.closest(".hkrow"))));
+  // A word only in a tooltip still finds its row ("Remove this hotkey" is every key's clear button).
+  find("hotkey");
+  const mh = document.getElementById("miningHotkeyBtn");
+  ok("search reads button tooltips too (hotkey finds Mining's show/hide key)", mh && shown(mh.closest(".hkrow")));
+
+  find("zzqxnothing");
+  const empty = document.getElementById("qEmpty");
+  ok("a search with no hits says so and shows no card",
+    empty && !empty.hidden && cards.filter(shown).length === 0, (empty && empty.textContent) + " / " + cards.filter(shown).length);
+
+  find("");
+  ok("clearing the search returns to the open page",
+    !document.documentElement.classList.contains("searching") && live.filter(shown).every((c) => own(c) === "general"));
+
+  // Save still sends a field whose page is hidden while a search is filtering.
+  go("general");
+  find("drake");
+  const f = document.getElementById("scFeedShowSeconds");
+  const was = f.value;
+  f.value = "17";
+  const realFetch = window.fetch;
+  let posted = null;
+  window.fetch = (u, o) => {
+    if (String(u).indexOf("/api/config") >= 0 && o && o.method === "POST") {
+      posted = JSON.parse(o.body);
+      return Promise.resolve(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }));
+    }
+    return realFetch(u, o);
+  };
+  try { await save(); } catch (e) { /* the stub answers; anything after it is not this test's concern */ }
+  window.fetch = realFetch;
+  f.value = was;
+  ok("save() still sends a field from a hidden page during a search",
+    !shown(f.closest(".card")) && posted && posted.scFeedShowSeconds === 17,
+    "hidden " + !shown(f.closest(".card")) + ", posted " + (posted ? posted.scFeedShowSeconds : "nothing"));
+  find("");
+  go(savedTab || "general");
+  try { if (savedTab === null) localStorage.removeItem("scoSettingsTab"); } catch (e) { /* storage blocked */ }
+  return out;
+})()`;
+
 const UNLOCK = `(async () => {
   const out = [];
   const ok = (n, c, d) => out.push({ name: n, pass: !!c, detail: d === undefined ? "" : String(d) });
@@ -9464,6 +9582,7 @@ app.whenReady().then(async () => {
     fails += await run("cog auto-hide on game focus", COGHIDE,
       path.join(__dirname, "widget-dom-stub-preload.cjs"), "coghide=250");
     fails += await run("unlock notifier", UNLOCK, null, null, "unlockalert.html");
+    fails += await run("settings: left menu, pages and search", SETTINGSNAV, null, null, "config.html");
     // Stub preload, now REQUIRED: the clickability assertion reads the rects the page reports to
     // the shell, and with no shell there is nothing to report to. It used to run without one
     // because that assertion never measured anything (see the false pass in the suite body).
