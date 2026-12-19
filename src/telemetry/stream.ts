@@ -48,7 +48,7 @@ export interface StreamOptions {
   log?: (s: string) => void;
   now?: () => number;
   /** Tests shorten the retry delays. */
-  retryMs?: Partial<typeof RETRY_MS>;
+  retryMs?: Partial<Record<keyof typeof RETRY_MS, number>>;
 }
 
 export class TelemetryLink {
