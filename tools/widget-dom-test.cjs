@@ -7563,6 +7563,7 @@ const SETTINGSNAV = `(async () => {
     logViewWHotkeyBtn: "logView", verseFinderWHotkeyBtn: "verseFinder", chatWHotkeyBtn: "chat",
     configWHotkeyBtn: "controls", overlayHotkey: "controls", interactHotkey: "controls", moveHotkey: "controls",
     holdToInteract: "controls", syncToken: "account", syncEnabled: "account", logPath: "game", gameDataUpdates: "game",
+    telemetryPassphrase: "game", telemetryShare: "game",
     theme: "appearance", revertThemeOnFoot: "appearance", unfocusedOpacity: "appearance", opacityHotkey: "appearance",
     amdCompat: "display", hwAccel: "display", perfBtn: "display", fabCapture: "contribute", shareLogs: "contribute",
     payoutScanBtn: "contribute", srcRows: "sources", diagBtn: "diagnostics" };
@@ -7667,9 +7668,13 @@ const SETTINGSSAVE = `(async () => {
   try { savedTab = localStorage.getItem("scoSettingsTab"); } catch (e) { /* storage blocked */ }
   const go = window.__settingsShowTab, find = window.__settingsSearch;
   if (typeof go !== "function" || typeof save !== "function") { ok("the page exposes its page switch and save()", false); return out; }
-  // What save() posted before the split, field for field (checked against main at 28e8b34).
+  // What save() posted before the split, field for field (checked against main at 28e8b34), plus
+  // telemetryShare from feat/telemetry (6a1f459). A field added to save() belongs here too: this
+  // assertion is MEANT to go red until it is listed. telemetryPassphrase is sent only when typed,
+  // so it is checked on its own below rather than listed.
   const FLAT = ["logPath", "hwAccel", "amdCompat", "unfocusedOpacity", "holdToInteract", "revertThemeOnFoot", "syncEnabled",
-    "fabCapture", "fabClaim", "repScan", "missionOcr", "scFeedShowSeconds", "unlockAlertShowSeconds", "shareLogs", "theme"];
+    "fabCapture", "fabClaim", "repScan", "missionOcr", "scFeedShowSeconds", "unlockAlertShowSeconds", "shareLogs", "theme",
+    "telemetryShare"];
   const KEYS = { overlayHotkey: "overlayHotkey", bindingHotkey: "bindingHotkey", miningHotkey: "miningHotkey",
     webViewHotkey: "webViewHotkey", notepadHotkey: "notepadHotkey", interactHotkey: "interactHotkey", moveHotkey: "moveHotkey",
     fabClaimHotkey: "fabClaimHotkey", opacityHotkey: "opacityHotkey" };
@@ -7680,8 +7685,9 @@ const SETTINGSSAVE = `(async () => {
   const $ = (id) => document.getElementById(id);
   const plant = () => {
     $("logPath").value = "C:/plant/LIVE/game.log";
-    ["hwAccel", "amdCompat", "holdToInteract", "revertThemeOnFoot", "syncEnabled", "fabCapture", "fabClaim", "repScan", "missionOcr", "shareLogs"]
+    ["hwAccel", "amdCompat", "holdToInteract", "revertThemeOnFoot", "syncEnabled", "fabCapture", "fabClaim", "repScan", "missionOcr", "shareLogs", "telemetryShare"]
       .forEach((id, i) => { $(id).checked = i % 2 === 0; });
+    $("telemetryPassphrase").value = "";
     $("unfocusedOpacity").value = "65";
     $("scFeedShowSeconds").value = "23";
     $("unlockAlertShowSeconds").value = "31";
@@ -7726,7 +7732,7 @@ const SETTINGSSAVE = `(async () => {
   ok("the widget hotkey map carries the same widgets as before", wkeys.join(",") === WMAP.slice().sort().join(","), wkeys.join(","));
   const want = {
     logPath: "C:/plant/LIVE/game.log", hwAccel: true, amdCompat: false, holdToInteract: true, revertThemeOnFoot: false,
-    syncEnabled: true, fabCapture: false, fabClaim: true, repScan: false, missionOcr: true, shareLogs: false,
+    syncEnabled: true, fabCapture: false, fabClaim: true, repScan: false, missionOcr: true, shareLogs: false, telemetryShare: true,
     unfocusedOpacity: 0.65, scFeedShowSeconds: 23, unlockAlertShowSeconds: 31, theme: "drake" };
   Object.keys(KEYS).forEach((id, i) => { want[id] = "Ctrl+Alt+F" + (13 + i); });
   const wrong = Object.keys(want).filter((k) => first[k] !== want[k]).map((k) => k + "=" + first[k]);
@@ -7736,6 +7742,26 @@ const SETTINGSSAVE = `(async () => {
   const differ = bodies.filter((b) => JSON.stringify(b.body) !== json).map((b) => b.name);
   ok("save() sends the identical body from every page and while searching (" + bodies.length + " states)",
     differ.length === 0, differ.join(","));
+  // The telemetry passphrase is sent only when typed, and from a page that is not showing it.
+  window.fetch = (u, o) => {
+    if (String(u).indexOf("/api/config") >= 0 && o && o.method === "POST") {
+      posted = JSON.parse(o.body);
+      return Promise.resolve(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }));
+    }
+    return realFetch(u, o);
+  };
+  try {
+    go(tabs[tabs.length - 1]);
+    plant();
+    $("telemetryPassphrase").value = "plant-passphrase";
+    posted = null;
+    try { await save(); } catch (e) { /* the stub answers */ }
+  } finally {
+    window.fetch = realFetch;
+  }
+  ok("a typed telemetry passphrase is sent, from a page not showing it, and only then",
+    posted && posted.telemetryPassphrase === "plant-passphrase" && !("telemetryPassphrase" in first),
+    posted ? posted.telemetryPassphrase : "nothing posted");
   await sleep(400); // the last save()'s reload settles back onto the sidecar's real config
   find("");
   go(savedTab || tabs[0]);
