@@ -7493,13 +7493,26 @@ const SETTINGSNAV = `(async () => {
   // Hand his choice back at the end rather than leaving whatever this suite clicked last.
   let savedTab = null;
   try { savedTab = localStorage.getItem("scoSettingsTab"); } catch (e) { /* storage blocked */ }
-  const PAGES = ["general", "blueprint", "mining", "party", "scFeed", "unlockAlert"];
+  // App-wide pages, then one page per widget (Sub, 2026-12-18). Widget pages are REGISTRY keys:
+  // every widget on the canvas except Settings itself.
+  const APP = ["account", "game", "appearance", "controls", "display", "contribute", "sources", "diagnostics", "about"];
+  const WIDGETS = ["blueprint", "mining", "notepad", "twitchChat", "scFeed", "unlockAlert", "party", "battaglia",
+    "hauling", "logView", "verseFinder", "chat", "webView", "bindingChart"];
+  const PAGES = APP.concat(WIDGETS);
   const btns = [...document.querySelectorAll("#tabs button[data-tab]")];
-  ok("the menu lists General and one page per widget, by registry key",
-    btns.map((b) => b.dataset.tab).join(",") === PAGES.join(","), btns.map((b) => b.dataset.tab).join(","));
+  const listed = btns.map((b) => b.dataset.tab);
+  const missing = PAGES.filter((p) => listed.indexOf(p) < 0);
+  const extra = listed.filter((p) => PAGES.indexOf(p) < 0);
+  ok("the menu lists every app-wide page and one page per widget", missing.length === 0 && extra.length === 0,
+    "missing " + missing.join(",") + " / extra " + extra.join(","));
+  const subKeys = [...document.querySelectorAll("#wsub button[data-tab]")].map((b) => b.dataset.tab);
+  ok("every widget page sits in the Widgets list, and nothing else does",
+    subKeys.length === WIDGETS.length && WIDGETS.every((w) => subKeys.indexOf(w) >= 0), subKeys.join(","));
   const cards = [...document.querySelectorAll("#pages > .card")];
-  const own = (el) => el.getAttribute("data-tab") || "general";
+  const own = (el) => el.getAttribute("data-tab") || "(none)";
   const shown = (el) => getComputedStyle(el).display !== "none";
+  const untagged = cards.filter((c) => !c.getAttribute("data-tab")).map((c) => (c.querySelector(".label") || {}).textContent);
+  ok("every card names its page", untagged.length === 0, untagged.join(" | "));
   const orphans = cards.filter((c) => PAGES.indexOf(own(c)) < 0).map((c) => own(c));
   ok("every card belongs to a page the menu can open", orphans.length === 0, orphans.join(","));
 
@@ -7518,11 +7531,41 @@ const SETTINGSNAV = `(async () => {
     ok("page " + p + " shows exactly its own cards", wrong.length === 0 && mine > 0, mine + " shown; wrong: " + wrong.join(" | "));
   }
 
-  // The settings that moved off General live exactly once, on the page that names them.
+  // Every widget but the tracker (always on screen with the overlay) has its show/hide key on its page.
+  const keyless = WIDGETS.filter((w) => w !== "blueprint").filter((w) => {
+    const c = cards.find((x) => own(x) === w);
+    return !c || !c.querySelector(".hkbtn");
+  });
+  ok("every widget page carries that widget's show/hide key", keyless.length === 0, keyless.join(","));
+
+  // The nested Widgets list: closed on an app page, open on a widget page, and the group button
+  // reopens the last widget page.
+  const sub = document.getElementById("wsub"), grp = document.getElementById("wgrp");
+  go("game");
+  ok("the Widgets list is folded away on an app-wide page", sub && !shown(sub) && grp.getAttribute("aria-expanded") === "false");
+  go("hauling");
+  ok("on a widget page the list opens under Widgets and Widgets is marked current",
+    sub && shown(sub) && grp.getAttribute("aria-selected") === "true" && grp.getAttribute("aria-expanded") === "true");
+  go("game");
+  grp.click();
+  ok("clicking Widgets reopens the last widget page", document.documentElement.getAttribute("data-settings-tab") === "hauling",
+    document.documentElement.getAttribute("data-settings-tab"));
+  go("general");
+  ok("a page remembered from before the split (General) opens Account & sync",
+    document.documentElement.getAttribute("data-settings-tab") === "account", document.documentElement.getAttribute("data-settings-tab"));
+
+  // Each setting lives exactly once, on the page that names it.
   const HOME = { miningHotkey: "mining", fabClaimHotkey: "blueprint", scFeedShowSeconds: "scFeed",
     unlockAlertShowSeconds: "unlockAlert", missionOcr: "blueprint", fabClaim: "blueprint", repScan: "blueprint",
     openPartyFolder: "party", partyWHotkeyBtn: "party", scFeedWHotkeyBtn: "scFeed", unlockAlertWHotkeyBtn: "unlockAlert",
-    overlayHotkey: "general", syncToken: "general", theme: "general" };
+    notepadHotkeyBtn: "notepad", webViewHotkeyBtn: "webView", bindingHotkeyBtn: "bindingChart",
+    twitchChatWHotkeyBtn: "twitchChat", battagliaWHotkeyBtn: "battaglia", haulingWHotkeyBtn: "hauling",
+    logViewWHotkeyBtn: "logView", verseFinderWHotkeyBtn: "verseFinder", chatWHotkeyBtn: "chat",
+    configWHotkeyBtn: "controls", overlayHotkey: "controls", interactHotkey: "controls", moveHotkey: "controls",
+    holdToInteract: "controls", syncToken: "account", syncEnabled: "account", logPath: "game", gameDataUpdates: "game",
+    theme: "appearance", revertThemeOnFoot: "appearance", unfocusedOpacity: "appearance", opacityHotkey: "appearance",
+    amdCompat: "display", hwAccel: "display", perfBtn: "display", fabCapture: "contribute", shareLogs: "contribute",
+    payoutScanBtn: "contribute", srcRows: "sources", diagBtn: "diagnostics" };
   for (const id of Object.keys(HOME)) {
     const n = document.querySelectorAll("#" + id).length;
     const el = document.getElementById(id);
@@ -7531,36 +7574,49 @@ const SETTINGSNAV = `(async () => {
     ok(id + " is drawn once, on the " + HOME[id] + " page", n === 1 && at === HOME[id], n + " copies, on " + at);
   }
   const genRows = [...document.querySelectorAll("#widgetHotkeyRows .hkrow")].map((r) => r.textContent);
-  ok("General's widget-hotkey list no longer repeats a widget that has its own page",
-    genRows.length > 0 && !genRows.some((t) => /Loot Split|SC Feed|Unlock Alerts/.test(t)), genRows.length + " rows");
+  ok("the generated list on Hotkeys & controls holds only the Settings widget's key",
+    genRows.length === 1 && genRows[0].indexOf("Settings widget") >= 0, genRows.length + " rows: " + genRows.join(" | "));
 
   // Search looks across every page, and says where each hit lives.
-  go("general");
+  go("account");
   find("browser source");
   const hitPages = [...new Set(cards.filter(shown).map(own))].sort();
-  ok("a search finds settings on every page, not just the open one", hitPages.length === PAGES.length, hitPages.join(","));
+  ok("a search finds settings on app-wide and widget pages alike, not just the open one",
+    hitPages.indexOf("sources") >= 0 && hitPages.indexOf("mining") >= 0 && hitPages.indexOf("twitchChat") >= 0, hitPages.join(","));
   ok("while searching, each hit carries the name of its page",
-    document.documentElement.classList.contains("searching") && cards.filter(shown).every((c) => !!c.getAttribute("data-where")));
-  const counted = btns.filter((b) => (b.querySelector(".qn") || {}).textContent).length;
-  ok("the menu counts the hits on each page", counted === PAGES.length, counted + " of " + PAGES.length);
+    document.documentElement.classList.contains("searching") && cards.filter(shown).filter((c) => !c.getAttribute("data-where")).length === 0);
+  const mi = cards.find((c) => own(c) === "mining");
+  ok("a widget page's hit is labeled under Widgets", mi && mi.getAttribute("data-where") === "Widgets › Mining Scanner",
+    mi && mi.getAttribute("data-where"));
+  const counted = btns.filter((b) => (b.querySelector(".qn") || {}).textContent).map((b) => b.dataset.tab).sort();
+  ok("the menu counts the hits on each page that has some", counted.join(",") === hitPages.join(","), counted.join(","));
+  const wsum = btns.filter((b) => subKeys.indexOf(b.dataset.tab) >= 0)
+    .reduce((n, b) => n + (Number((b.querySelector(".qn") || {}).textContent) || 0), 0);
+  ok("while searching the Widgets list opens, and Widgets counts the hits inside it",
+    shown(sub) && Number((grp.querySelector(".qn") || {}).textContent) === wsum && wsum > 0,
+    "open " + shown(sub) + ", " + (grp.querySelector(".qn") || {}).textContent + " vs " + wsum);
 
   // A row match shows that row and hides its neighbors, so a long card does not drown the hit.
-  find("journal");
-  const hk = document.getElementById("notepadHotkeyBtn"), wv = document.getElementById("webViewHotkeyBtn");
+  find("arrange");
+  const mv = document.getElementById("moveHotkeyBtn"), ov = document.getElementById("overlayHotkeyBtn");
   ok("a matching row shows alone inside its card",
-    hk && shown(hk.closest(".hkrow")) && shown(hk.closest(".card")) && wv && !shown(wv.closest(".hkrow")),
-    "journal row " + (hk && shown(hk.closest(".hkrow"))) + ", web page row " + (wv && shown(wv.closest(".hkrow"))));
+    mv && shown(mv.closest(".hkrow")) && shown(mv.closest(".card")) && ov && !shown(ov.closest(".hkrow")),
+    "move row " + (mv && shown(mv.closest(".hkrow"))) + ", overlay row " + (ov && shown(ov.closest(".hkrow"))));
   // The same inside a NESTED list: the generated widget-hotkey rows sit in their own container, so
   // hiding the card's other children is not enough there; each row has to be filtered itself.
-  find("event tracker");
-  const ev = document.getElementById("battagliaWHotkeyBtn"), ha = document.getElementById("haulingWHotkeyBtn");
+  find("settings widget");
+  const cw = document.getElementById("configWHotkeyBtn");
   ok("a matching row inside a nested list shows alone too",
-    ev && shown(ev.closest(".hkrow")) && ha && !shown(ha.closest(".hkrow")),
-    "event tracker row " + (ev && shown(ev.closest(".hkrow"))) + ", hauling row " + (ha && shown(ha.closest(".hkrow"))));
+    cw && shown(cw.closest(".hkrow")) && ov && !shown(ov.closest(".hkrow")),
+    "settings widget row " + (cw && shown(cw.closest(".hkrow"))) + ", overlay row " + (ov && shown(ov.closest(".hkrow"))));
   // A word only in a tooltip still finds its row ("Remove this hotkey" is every key's clear button).
   find("hotkey");
   const mh = document.getElementById("miningHotkeyBtn");
   ok("search reads button tooltips too (hotkey finds Mining's show/hide key)", mh && shown(mh.closest(".hkrow")));
+  // What lives in a widget's own cog is still found, on that widget's page.
+  find("HAL voice");
+  const hv = [...new Set(cards.filter(shown).map(own))].sort();
+  ok("a setting kept in a widget's own cog still finds that widget's page", hv.indexOf("mining") >= 0 && hv.indexOf("scFeed") >= 0, hv.join(","));
 
   find("zzqxnothing");
   const empty = document.getElementById("qEmpty");
@@ -7568,11 +7624,11 @@ const SETTINGSNAV = `(async () => {
     empty && !empty.hidden && cards.filter(shown).length === 0, (empty && empty.textContent) + " / " + cards.filter(shown).length);
 
   find("");
-  ok("clearing the search returns to the open page",
-    !document.documentElement.classList.contains("searching") && live.filter(shown).every((c) => own(c) === "general"));
+  ok("clearing the search returns to the open page and folds the Widgets list",
+    !document.documentElement.classList.contains("searching") && live.filter(shown).every((c) => own(c) === "account") && !shown(sub));
 
   // Save still sends a field whose page is hidden while a search is filtering.
-  go("general");
+  go("account");
   find("drake");
   const f = document.getElementById("scFeedShowSeconds");
   const was = f.value;
@@ -7593,7 +7649,96 @@ const SETTINGSNAV = `(async () => {
     !shown(f.closest(".card")) && posted && posted.scFeedShowSeconds === 17,
     "hidden " + !shown(f.closest(".card")) + ", posted " + (posted ? posted.scFeedShowSeconds : "nothing"));
   find("");
-  go(savedTab || "general");
+  go(savedTab || "account");
+  try { if (savedTab === null) localStorage.removeItem("scoSettingsTab"); } catch (e) { /* storage blocked */ }
+  return out;
+})()`;
+
+// Settings v2 moved nearly every setting to a different page (Sub, 2026-12-18). This proves Save
+// sends exactly what it sent before: the same fields, read from the same inputs, whichever page is
+// open and whatever the search box says. Written so it also passes against the PRE-split page
+// (it opens whatever pages the menu lists), which is how the field list below was checked.
+const SETTINGSSAVE = `(async () => {
+  const out = [];
+  const ok = (n, c, d) => out.push({ name: n, pass: !!c, detail: d === undefined ? "" : String(d) });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  await sleep(700);
+  let savedTab = null;
+  try { savedTab = localStorage.getItem("scoSettingsTab"); } catch (e) { /* storage blocked */ }
+  const go = window.__settingsShowTab, find = window.__settingsSearch;
+  if (typeof go !== "function" || typeof save !== "function") { ok("the page exposes its page switch and save()", false); return out; }
+  // What save() posted before the split, field for field (checked against main at 28e8b34).
+  const FLAT = ["logPath", "hwAccel", "amdCompat", "unfocusedOpacity", "holdToInteract", "revertThemeOnFoot", "syncEnabled",
+    "fabCapture", "fabClaim", "repScan", "missionOcr", "scFeedShowSeconds", "unlockAlertShowSeconds", "shareLogs", "theme"];
+  const KEYS = { overlayHotkey: "overlayHotkey", bindingHotkey: "bindingHotkey", miningHotkey: "miningHotkey",
+    webViewHotkey: "webViewHotkey", notepadHotkey: "notepadHotkey", interactHotkey: "interactHotkey", moveHotkey: "moveHotkey",
+    fabClaimHotkey: "fabClaimHotkey", opacityHotkey: "opacityHotkey" };
+  const WMAP = ["party", "battaglia", "hauling", "logView", "verseFinder", "chat", "twitchChat", "scFeed", "unlockAlert", "config"];
+  const expectKeys = FLAT.concat(Object.keys(KEYS)).concat(["widgetHotkeys"]).sort();
+
+  // Give every saved input a value of its own, so a field read from the wrong input shows up.
+  const $ = (id) => document.getElementById(id);
+  const plant = () => {
+    $("logPath").value = "C:/plant/LIVE/game.log";
+    ["hwAccel", "amdCompat", "holdToInteract", "revertThemeOnFoot", "syncEnabled", "fabCapture", "fabClaim", "repScan", "missionOcr", "shareLogs"]
+      .forEach((id, i) => { $(id).checked = i % 2 === 0; });
+    $("unfocusedOpacity").value = "65";
+    $("scFeedShowSeconds").value = "23";
+    $("unlockAlertShowSeconds").value = "31";
+    $("theme").value = "drake";
+    Object.keys(KEYS).forEach((id, i) => { $(id).value = "Ctrl+Alt+F" + (13 + i); });
+    WMAP.forEach((k, i) => { const el = $(k + "WHotkey"); if (el) el.value = "Shift+Alt+F" + (13 + i); });
+    $("syncToken").value = "";
+  };
+  const realFetch = window.fetch;
+  let posted = null;
+  window.fetch = (u, o) => {
+    if (String(u).indexOf("/api/config") >= 0 && o && o.method === "POST") {
+      posted = JSON.parse(o.body);
+      return Promise.resolve(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }));
+    }
+    return realFetch(u, o);
+  };
+  const states = [];
+  const tabs = [...document.querySelectorAll("#tabs button[data-tab]")].map((b) => b.dataset.tab);
+  tabs.forEach((t) => states.push({ name: "page " + t, set: () => go(t) }));
+  ["hotkey", "drake", "zzqxnothing"].forEach((q) => states.push({ name: "search " + q, set: () => { go(tabs[0]); find(q); } }));
+  const bodies = [];
+  try {
+    for (const s of states) {
+      s.set();
+      plant();
+      posted = null;
+      try { await save(); } catch (e) { /* the stub answers; the reload after it is not this test's concern */ }
+      bodies.push({ name: s.name, body: posted });
+    }
+  } finally {
+    window.fetch = realFetch;
+  }
+  const first = bodies[0] && bodies[0].body;
+  ok("save() posted from every page and search state", bodies.filter((b) => !b.body).length === 0 && bodies.length === states.length,
+    bodies.filter((b) => !b.body).map((b) => b.name).join(","));
+  if (!first) return out;
+  const keys = Object.keys(first).sort();
+  ok("save() sends exactly the fields it sent before the split", keys.join(",") === expectKeys.join(","),
+    "got " + keys.join(","));
+  const wkeys = Object.keys(first.widgetHotkeys || {}).sort();
+  ok("the widget hotkey map carries the same widgets as before", wkeys.join(",") === WMAP.slice().sort().join(","), wkeys.join(","));
+  const want = {
+    logPath: "C:/plant/LIVE/game.log", hwAccel: true, amdCompat: false, holdToInteract: true, revertThemeOnFoot: false,
+    syncEnabled: true, fabCapture: false, fabClaim: true, repScan: false, missionOcr: true, shareLogs: false,
+    unfocusedOpacity: 0.65, scFeedShowSeconds: 23, unlockAlertShowSeconds: 31, theme: "drake" };
+  Object.keys(KEYS).forEach((id, i) => { want[id] = "Ctrl+Alt+F" + (13 + i); });
+  const wrong = Object.keys(want).filter((k) => first[k] !== want[k]).map((k) => k + "=" + first[k]);
+  WMAP.forEach((k, i) => { if ((first.widgetHotkeys || {})[k] !== "Shift+Alt+F" + (13 + i)) wrong.push("widgetHotkeys." + k + "=" + (first.widgetHotkeys || {})[k]); });
+  ok("every field is read from its own input", wrong.length === 0, wrong.join(" | "));
+  const json = JSON.stringify(first);
+  const differ = bodies.filter((b) => JSON.stringify(b.body) !== json).map((b) => b.name);
+  ok("save() sends the identical body from every page and while searching (" + bodies.length + " states)",
+    differ.length === 0, differ.join(","));
+  await sleep(400); // the last save()'s reload settles back onto the sidecar's real config
+  find("");
+  go(savedTab || tabs[0]);
   try { if (savedTab === null) localStorage.removeItem("scoSettingsTab"); } catch (e) { /* storage blocked */ }
   return out;
 })()`;
@@ -9583,6 +9728,7 @@ app.whenReady().then(async () => {
       path.join(__dirname, "widget-dom-stub-preload.cjs"), "coghide=250");
     fails += await run("unlock notifier", UNLOCK, null, null, "unlockalert.html");
     fails += await run("settings: left menu, pages and search", SETTINGSNAV, null, null, "config.html");
+    fails += await run("settings: save sends the same fields from every page", SETTINGSSAVE, null, null, "config.html");
     // Stub preload, now REQUIRED: the clickability assertion reads the rects the page reports to
     // the shell, and with no shell there is nothing to report to. It used to run without one
     // because that assertion never measured anything (see the false pass in the suite body).
