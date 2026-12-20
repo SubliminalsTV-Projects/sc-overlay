@@ -1,4 +1,39 @@
 {
+  "0.1.51": {
+    "date": "2026-12-20T16:57:09Z",
+    "notes": [
+      {
+        "kind": "new",
+        "label": "Reads Star Citizen 5.0 telemetry",
+        "text": "Star Citizen 5.0 can share live game data with apps on your PC, and the overlay now reads it. Your ship, your location and your mission payouts come straight from the game instead of from Game.log.\n\nTo turn it on, set a telemetry passphrase in the game, then type the same one in Settings → Game → Game telemetry. The card has the steps and shows if it is connected. If you skip this, nothing changes: the app reads Game.log the same as before, and it goes back to Game.log by itself if telemetry stops.\n\nFYI: if the passphrase is wrong, the app tries one time and then waits until you change it, so it can't lock you out. Features that send data to subliminal.gg don't use telemetry unless you turn that switch on."
+      },
+      {
+        "kind": "new",
+        "label": "A new Settings window",
+        "text": "Settings has a menu on the left now. Each part of the app has its own page, and every widget has a page under Widgets. Search finds a setting on any page, so you don't have to remember where it lives."
+      },
+      {
+        "kind": "new",
+        "label": "Game data without an app update",
+        "text": "When CIG ships a patch, the app now gets the new game data from subliminal.gg by itself. It checks when it starts and then every hour, downloads only the files that changed, checks each one, and swaps them in all at once.\n\nIf you want the app to stay local, turn off Game data updates in Settings. Then it asks the site for no game data at all and uses the data it came with."
+      },
+      {
+        "kind": "new",
+        "label": "PTU mode",
+        "text": "If you play on the PTU or another test server, the app knows. It works the same, but it sends nothing to subliminal.gg. Blueprints you unlock there go in a separate list on your PC, marked [PTU], and never mix with your LIVE collection. PTU missions don't raise your LIVE rep either.\n\nThe app clears that list when the test server moves to a newer version, and it gets the PTU's own game data from the site."
+      },
+      {
+        "kind": "new",
+        "label": "Cargo grids for the Galaxy and the Liberator",
+        "text": "Hauling now knows the RSI Galaxy with its cargo module and the Anvil Liberator. In 5.0 the Galaxy holds 792 SCU, lift included, and the Liberator holds 400 SCU in its garage and hangar grids. Stow and the hauling plan use the real grids for both."
+      },
+      {
+        "kind": "improved",
+        "label": "Star Citizen 5.0 data",
+        "text": "The app ships with the 5.0 LIVE data: blueprints, missions, locations, mineables, ships and hauling contracts. 5.0 also changed the reputation ranks, so the rank steps in the app match 5.0 now."
+      }
+    ]
+  },
   "0.1.50": {
     "date": "2026-11-10T17:09:37Z",
     "notes": [
