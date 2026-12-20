@@ -9,6 +9,11 @@
       },
       {
         "kind": "new",
+        "label": "Guild Contracts widget",
+        "text": "5.0 brought guild halls and their Career Board, and the new Guild Contracts widget keeps track of them. It shows the contract you accepted and your rank in each hall. It also lists the Career Board contracts open to you at that rank, and Show every contract lists the rest.\n\nFYI: the game doesn't write your guild rep to Game.log. The widget works your rank out from the contracts you finished, so it says \"at least\". Your real rank can be higher, never lower. Turn it on from the settings cog's widget list or the tray."
+      },
+      {
+        "kind": "new",
         "label": "A new Settings window",
         "text": "Settings has a menu on the left now. Each part of the app has its own page, and every widget has a page under Widgets. Search finds a setting on any page, so you don't have to remember where it lives."
       },
