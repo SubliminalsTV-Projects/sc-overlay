@@ -264,6 +264,31 @@ try {
   current.set("live", "<html>not json</html>");
   check("a page that is not JSON fails cleanly", (await client().check()) === "failed");
   check("...and the data in hand stays", marker(join(dataDir, "blueprints.latest.json")) === "pub150-bp");
+
+  // ── 12. guild-contracts: the Guild Contracts widget's data follows the lane with no app release ─
+  // Unversioned: one fixed name, the one the widget reads (guild-contracts.ts), LIVE lane only.
+  // 🔑 Negative control: drop "guild-contracts" from DATASET_TARGETS and every check here fails,
+  // because the client then treats it like crafting-quality above and never fetches it.
+  writeFileSync(join(bundled, "guild-contracts.json"), body("guild-contracts", "400", "bundle400-guilds"));
+  seedLikeTheApp(bundled, dataDir);
+  client().restore();
+  check("(control) the bundle's guild-contracts is in place first", marker(join(dataDir, "guild-contracts.json")) === "bundle400-guilds");
+  publish("live", "160", "P160", 8, {
+    blueprints: { cl: "150", text: bp150, carried: "4.10.150-LIVE.150" },
+    "guild-contracts": { text: body("guild-contracts", "160", "pub160-guilds") },
+  });
+  requests.length = 0; updates.length = 0;
+  const r12 = await client().check();
+  check("guild-contracts: a published copy is adopted", r12 === "updated", r12 + " " + (client().status().live.lastError ?? ""));
+  check("guild-contracts: it is downloaded from the store", requests.includes("guild-contracts.160.json"), requests.join(","));
+  check("guild-contracts: it is swapped in under the name the widget reads",
+    marker(join(dataDir, "guild-contracts.json")) === "pub160-guilds", String(marker(join(dataDir, "guild-contracts.json"))));
+  check("guild-contracts: the durable copy is in the store", marker(join(storeDir, "live", "guild-contracts.160.json")) === "pub160-guilds");
+  check("guild-contracts: the reader is told it changed", updates.length === 1 && updates[0].includes("guild-contracts"), JSON.stringify(updates));
+  seedLikeTheApp(bundled, dataDir);
+  check("(control) re-seeding puts the bundle's copy back", marker(join(dataDir, "guild-contracts.json")) === "bundle400-guilds");
+  client().restore();
+  check("guild-contracts: restore puts the download back after a re-seed", marker(join(dataDir, "guild-contracts.json")) === "pub160-guilds");
   void pub200;
 } catch (e) {
   failed++;

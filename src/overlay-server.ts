@@ -451,6 +451,7 @@ function onGameDataUpdated(keys: string[]): void {
   if (has("blueprints", "blueprint-detail", "lang", "mission-facts", "rep-scopes")) tracker.reloadGameData();
   if (has("hauling-orders", "ships")) haulingData.load();
   if (has("mineables")) mining.reloadTable(dataDir);
+  if (has("guild-contracts")) guilds.reloadData(dataDir);
 }
 gameData.start();
 // The watched game moved between LIVE and a test server: check that lane now, not in an hour.

@@ -70,6 +70,7 @@ export const DATASET_TARGETS: Record<string, { versioned: boolean; fixed: string
   "mineables":        { versioned: false, fixed: "mineables.json" },
   "ships":            { versioned: false, fixed: "ships.json" },
   "locations-xyz":    { versioned: false, fixed: "locations-xyz.latest.json" },
+  "guild-contracts":  { versioned: false, fixed: "guild-contracts.json" },
 };
 
 /** The names a published file is placed under in `dataDir`, for one lane. Empty = not ours. */

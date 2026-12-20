@@ -60,14 +60,22 @@ const NEW_VERSION = `4.10.9-LIVE.${NEW_CL}`;
 const bundledBp = JSON.parse(readFileSync(join(ROOT, "data", "blueprints.latest.json"), "utf8"));
 const BUNDLED_VERSION: string = bundledBp.version;
 const newBp = JSON.stringify({ ...bundledBp, version: NEW_VERSION, changelist: NEW_CL });
+// The Guild Contracts widget's data, relabeled the same way, so /api/guilds' `version` names it.
+const bundledGuilds = JSON.parse(readFileSync(join(ROOT, "data", "guild-contracts.json"), "utf8"));
+const newGuilds = JSON.stringify({ ...bundledGuilds, version: NEW_VERSION, changelist: NEW_CL });
 
 function publish(revision: number, opts: { badSha?: boolean } = {}): void {
   const file = `blueprints.${NEW_CL}.json`;
+  const gfile = `guild-contracts.${NEW_CL}.json`;
   files.set(file, newBp);
+  files.set(gfile, newGuilds);
   current = {
     schema: "sc-data-current/1", lane: "live", version: NEW_VERSION, changelist: NEW_CL,
     publishId: `fixture-${revision}`, revision, publishedAt: "2026-12-18T20:00:00Z", rolledBack: null,
-    files: { blueprints: { file, sha256: opts.badSha ? sha("not it") : sha(newBp), bytes: newBp.length } },
+    files: {
+      blueprints: { file, sha256: opts.badSha ? sha("not it") : sha(newBp), bytes: newBp.length },
+      "guild-contracts": { file: gfile, sha256: sha(newGuilds), bytes: newGuilds.length },
+    },
   };
 }
 
@@ -118,11 +126,18 @@ try {
 
   // ── a new publish reaches the running tracker ───────────────────────────────────────────────
   const s0 = await status();
+  const guildsVersion = async () => (await (await fetch(`${BASE}/api/guilds`, { cache: "no-store" })).json()).version;
+  const g0 = await guildsVersion();
   check("before a check: the bundled data is in use", s0.inUse === BUNDLED_VERSION && s0.live.adopted === null, JSON.stringify(s0));
+  check("(control) before a check: Guild Contracts reads the bundled copy", g0 === bundledGuilds.version, String(g0));
   check("updates default to ON", s0.enabled === true);
   const s1 = await status("?check=1");
   check("a check adopts the published build", s1.live.adopted?.publishId === "fixture-1" && s1.live.lastResult === "updated", JSON.stringify(s1.live));
   check("the tracker is using it with no restart", s1.inUse === NEW_VERSION, s1.inUse);
+  // 🔑 Negative control: drop the has("guild-contracts") line in overlay-server.ts's
+  // onGameDataUpdated and this fails, though the file is on disk (the widget only reads at boot).
+  const g1 = await guildsVersion();
+  check("Guild Contracts is using the published copy with no restart", g1 === NEW_VERSION, String(g1));
   check("it landed in the writable data dir", existsSync(join(userDir, "data", `blueprints.${NEW_CL}.json`)));
   check("...and in the durable store", existsSync(join(userDir, "game-data", "live", `blueprints.${NEW_CL}.json`)));
   const diag = await (await fetch(`${BASE}/api/diagnostics`)).json();
@@ -174,6 +189,7 @@ try {
   await boot();
   const s5 = await status();
   check("after a restart, the last download is still in use", s5.inUse === NEW_VERSION, s5.inUse);
+  check("...and Guild Contracts still reads it too", (await guildsVersion()) === NEW_VERSION);
   await sleep(18_000);
   check("local only: no request at boot or at the scheduled check", requests.length === 0, requests.join(","));
 
