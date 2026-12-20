@@ -32,6 +32,7 @@
     "simulate": "node tools/simulate.mjs",
     "test:parser": "tsx src/missions-parser.test.ts",
     "test:events": "tsx src/event-track.test.ts",
+    "test:guilds": "tsx src/guild-contracts.test.ts",
     "test:localization": "tsx src/localization.test.ts",
     "test:logenv": "tsx src/log-env.test.ts",
     "test:ptumode": "tsx src/ptu-mode.test.ts",

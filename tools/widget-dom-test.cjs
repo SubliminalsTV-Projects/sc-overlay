@@ -138,7 +138,7 @@ const PAGE_KEYS = {
   "unlockalert.html": "unlockAlert", "mining.html": "mining", "chat.html": "chat",
   "hauling.html": "hauling", "twitchchat.html": "twitchChat", "scfeed.html": "scFeed",
   "notepad.html": "notepad", "party.html": "party", "webview.html": "webView",
-  "bindingwidget.html": "bindingChart", "config.html": "config",
+  "bindingwidget.html": "bindingChart", "config.html": "config", "guilds.html": "guilds",
 };
 
 /** Suites that loop the whole registry. They HOST every widget, so a page that no longer fits its
@@ -268,7 +268,7 @@ const GROUPING = `(async () => {
   // 14 = the 12 canvas widgets + the Blueprint panel (a local, non-iframe widget) + Settings.
   // Bump this deliberately when a widget is added — it is the one assertion that notices a
   // registry entry going missing, which would otherwise just look like a widget quietly absent.
-  ok("registry has 15 widgets (incl. the Blueprint panel and Settings)", typeof WIDGETS !== "undefined" && WIDGETS.length === 15, typeof WIDGETS !== "undefined" ? WIDGETS.length : "unreachable");
+  ok("registry has 16 widgets (incl. the Blueprint panel and Settings)", typeof WIDGETS !== "undefined" && WIDGETS.length === 16, typeof WIDGETS !== "undefined" ? WIDGETS.length : "unreachable");
   ok("starts ungrouped", GROUPS.length === 0, GROUPS.length);
   const party = WBY.party, mining = WBY.mining, notepad = WBY.notepad;
   ok("test widgets shown", shown(party) && shown(mining) && shown(notepad));
@@ -7497,7 +7497,7 @@ const SETTINGSNAV = `(async () => {
   // every widget on the canvas except Settings itself.
   const APP = ["account", "game", "appearance", "controls", "display", "contribute", "sources", "diagnostics", "about"];
   const WIDGETS = ["blueprint", "mining", "notepad", "twitchChat", "scFeed", "unlockAlert", "party", "battaglia",
-    "hauling", "logView", "verseFinder", "chat", "webView", "bindingChart"];
+    "hauling", "logView", "verseFinder", "guilds", "chat", "webView", "bindingChart"];
   const PAGES = APP.concat(WIDGETS);
   const btns = [...document.querySelectorAll("#tabs button[data-tab]")];
   const listed = btns.map((b) => b.dataset.tab);
@@ -7560,7 +7560,7 @@ const SETTINGSNAV = `(async () => {
     openPartyFolder: "party", partyWHotkeyBtn: "party", scFeedWHotkeyBtn: "scFeed", unlockAlertWHotkeyBtn: "unlockAlert",
     notepadHotkeyBtn: "notepad", webViewHotkeyBtn: "webView", bindingHotkeyBtn: "bindingChart",
     twitchChatWHotkeyBtn: "twitchChat", battagliaWHotkeyBtn: "battaglia", haulingWHotkeyBtn: "hauling",
-    logViewWHotkeyBtn: "logView", verseFinderWHotkeyBtn: "verseFinder", chatWHotkeyBtn: "chat",
+    logViewWHotkeyBtn: "logView", verseFinderWHotkeyBtn: "verseFinder", guildsWHotkeyBtn: "guilds", chatWHotkeyBtn: "chat",
     configWHotkeyBtn: "controls", overlayHotkey: "controls", interactHotkey: "controls", moveHotkey: "controls",
     holdToInteract: "controls", syncToken: "account", syncEnabled: "account", logPath: "game", gameDataUpdates: "game",
     telemetryPassphrase: "game", telemetryShare: "game",
@@ -7678,7 +7678,7 @@ const SETTINGSSAVE = `(async () => {
   const KEYS = { overlayHotkey: "overlayHotkey", bindingHotkey: "bindingHotkey", miningHotkey: "miningHotkey",
     webViewHotkey: "webViewHotkey", notepadHotkey: "notepadHotkey", interactHotkey: "interactHotkey", moveHotkey: "moveHotkey",
     fabClaimHotkey: "fabClaimHotkey", opacityHotkey: "opacityHotkey" };
-  const WMAP = ["party", "battaglia", "hauling", "logView", "verseFinder", "chat", "twitchChat", "scFeed", "unlockAlert", "config"];
+  const WMAP = ["party", "battaglia", "hauling", "logView", "verseFinder", "guilds", "chat", "twitchChat", "scFeed", "unlockAlert", "config"];
   const expectKeys = FLAT.concat(Object.keys(KEYS)).concat(["widgetHotkeys"]).sort();
 
   // Give every saved input a value of its own, so a field read from the wrong input shows up.
@@ -7766,6 +7766,63 @@ const SETTINGSSAVE = `(async () => {
   find("");
   go(savedTab || tabs[0]);
   try { if (savedTab === null) localStorage.removeItem("scoSettingsTab"); } catch (e) { /* storage blocked */ }
+  return out;
+})()`;
+
+// Guild Contracts (5.0 Career Board). Driven by tools/fixtures/guild-view.json, which is exactly
+// what src/guild-contracts.test.ts gets from tools/fixtures/guild-game.log: two Bounty Hunters
+// Guild contracts finished (one needing Guild Member), an Eckhart one abandoned, a Hockrow one
+// still open. The page is frozen on that view so the sidecar's own poll cannot paint over it.
+const GUILD_FIX = JSON.stringify(require("node:fs").readFileSync(require("node:path").join(__dirname, "fixtures", "guild-view.json"), "utf8"));
+const GUILDS = `(async () => {
+  const out = [];
+  const ok = (n, c, d) => out.push({ name: n, pass: !!c, detail: d === undefined ? "" : String(d) });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  await sleep(300);
+  window.__guildsRender(JSON.parse(${GUILD_FIX}));
+  const $ = (id) => document.getElementById(id);
+  const txt = (e) => (e ? e.textContent.trim() : "(missing)");
+  const tabs = () => [].slice.call(document.querySelectorAll("#vnav .vt"));
+  const hallRow = (n) => [].slice.call(document.querySelectorAll("#halls .hall")).filter((h) => h.dataset.hall === n)[0] || null;
+  const listKeys = () => [].slice.call(document.querySelectorAll("#list .crow")).map((r) => r.dataset.key);
+
+  // POSITIVE FIRST: every must-not below is free on an empty widget.
+  ok("the open contract is the one tracked", txt($("trT")) === "Generator Demolition Contract", txt($("trT")));
+  ok("...named with its hall", txt($("trK")) === "Tracking · Hockrow Agency", txt($("trK")));
+  ok("...with its payout, guild and retake wait as chips",
+     [].slice.call(document.querySelectorAll("#trChips .chip")).map(txt).join(" | ").indexOf("Mercenary") >= 0 &&
+     document.querySelector("#trChips .chip.pay") !== null &&
+     [].slice.call(document.querySelectorAll("#trChips .chip")).some((c) => /^Retake: /.test(txt(c))),
+     [].slice.call(document.querySelectorAll("#trChips .chip")).map(txt).join(" | "));
+  ok("one tab per guild, in the data's order", tabs().map(txt).join("|") === "Mercenary|Transport|Resource Workers|Science", tabs().map(txt).join("|"));
+
+  const merc = tabs().filter((t) => t.dataset.g === "mercenary")[0];
+  if (merc) merc.click();
+  await sleep(50);
+  ok("Mercenary lists its four halls", document.querySelectorAll("#halls .hall").length === 4, document.querySelectorAll("#halls .hall").length);
+  const bhg = hallRow("Bounty Hunters Guild");
+  ok("the Bounty Hunters Guild rank is the highest one a finished contract needed",
+     txt(bhg && bhg.querySelector(".r")) === "Guild Member", txt(bhg && bhg.querySelector(".r")));
+  ok("...said as a floor, with the ladder's rep and the next rank",
+     /^at least 2,100 rep · 2 contracts finished$/.test(txt(bhg && bhg.querySelector(".sub span"))) &&
+     txt(bhg && bhg.querySelector(".sub .to")) === "next: Senior Guild Member · 17,200",
+     txt(bhg && bhg.querySelector(".sub")));
+  const eck = hallRow("Eckhart Security");
+  ok("an abandoned contract gives Eckhart no rank", txt(eck && eck.querySelector(".r")) === "No contracts finished", txt(eck && eck.querySelector(".r")));
+
+  ok("the list holds a contract open at Guild Member", listKeys().indexOf("CB_MG_R_BountyHuntersGuild_Certification_Medium") >= 0, listKeys().length + " rows");
+  const done = [].slice.call(document.querySelectorAll("#list .crow")).filter((r) => r.dataset.key === "CB_MG_R_BountyHuntersGuild_Certification_Medium")[0];
+  ok("...marked as done once", /done ×1/.test(txt(done && done.querySelector(".g"))), txt(done && done.querySelector(".g")));
+  ok("...and not one that needs Veteran Guild Member", listKeys().indexOf("CB_MG_R_BountyHuntersGuild_Bounty_VeryHard_Planet") < 0);
+  $("allBtn").click();
+  await sleep(50);
+  ok("Show every contract brings it back", listKeys().indexOf("CB_MG_R_BountyHuntersGuild_Bounty_VeryHard_Planet") >= 0, listKeys().length + " rows");
+  $("allBtn").click();
+  try { localStorage.removeItem("guilds.all"); localStorage.removeItem("guilds.tab"); } catch (e) { /* storage blocked */ }
+
+  const tr = $("track");
+  ok("the tracking chips fit the panel", tr && tr.scrollWidth <= tr.clientWidth, tr ? tr.scrollWidth + " > " + tr.clientWidth : "no #track");
+  ok("the panel says the rank is worked out", /at least/.test(txt(document.querySelector(".foot"))));
   return out;
 })()`;
 
@@ -9753,6 +9810,7 @@ app.whenReady().then(async () => {
     fails += await run("cog auto-hide on game focus", COGHIDE,
       path.join(__dirname, "widget-dom-stub-preload.cjs"), "coghide=250");
     fails += await run("unlock notifier", UNLOCK, null, null, "unlockalert.html");
+    fails += await run("guild contracts: tracked contract, rank floors, open list", GUILDS, null, null, "guilds.html");
     fails += await run("settings: left menu, pages and search", SETTINGSNAV, null, null, "config.html");
     fails += await run("settings: save sends the same fields from every page", SETTINGSSAVE, null, null, "config.html");
     // Stub preload, now REQUIRED: the clickability assertion reads the rects the page reports to

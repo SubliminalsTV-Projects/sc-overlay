@@ -15,6 +15,7 @@ import { MissionTracker } from "./missions.js";
 import { collectLogPaths } from "./log-paths.js";
 import { MiningTracker } from "./mining.js";
 import { HaulingTracker, type HaulingView } from "./hauling.js";
+import { GuildContracts } from "./guild-contracts.js";
 import { ChatClient } from "./chat.js";
 import { MiningEconomyStore } from "./mining-economy.js";
 import { HaulingDataStore } from "./hauling-data.js";
@@ -1196,6 +1197,11 @@ const mining = new MiningTracker({ dataDir, stateDir: userDir });
 // and nothing to migrate.
 const hauling = new HaulingTracker();
 
+// Guild Contracts widget: 5.0 Career Board contracts, accepted/finished off the same event stream.
+// Unlike hauling it keeps a small state file, because finished contracts are the only rank signal
+// it has and the sidecar replays the log at every start (see src/guild-contracts.ts).
+const guilds = new GuildContracts({ dataDir, statePath: join(userDir, "guild-contracts.json") });
+
 // Crowdsourced mission facts (what you actually do in it, difficulty, soloable) collected by
 // the completion report. Local-only for now — this file IS the upload queue for when the
 // subliminal.gg endpoint lands.
@@ -2019,7 +2025,7 @@ function seedFromRotatedLog(): void {
       // more than one place; this was the place that was missed.
       tracker.detectPatch(line);
       const ev = parseMissionEvent(parseLine(line));
-      if (ev) { tracker.apply(ev); hauling.apply(ev); applied++; }
+      if (ev) { tracker.apply(ev); hauling.apply(ev); guilds.apply(ev); applied++; }
       priceFeedLine(line, tradeDeps);
     }
     const oldest = recent[0], newest = recent[recent.length - 1];
@@ -2067,7 +2073,7 @@ function seedTrackerFromLog(): number | null {
       const at = parsed.timestamp ? Date.parse(parsed.timestamp) : NaN;
       playerLocation.push(line, Number.isFinite(at) ? at : Date.now());
       const ev = parseMissionEvent(parsed);
-      if (ev) { tracker.apply(ev); party.apply(ev); hauling.apply(ev); applyChatSignals(ev); }
+      if (ev) { tracker.apply(ev); party.apply(ev); hauling.apply(ev); guilds.apply(ev); applyChatSignals(ev); }
       priceFeedLine(line, tradeDeps);
       const chan = shipChannelEvent(line);
       if (chan) {
@@ -2140,7 +2146,7 @@ function startWatcher(): void {
     // Commodity purchases and sales, for the trade journal. Cheap: one regex test per line.
     priceFeedLine(e.raw, tradeDeps);
     const me = parseMissionEvent(e);
-    if (me) { tracker.apply(me); party.apply(me); hauling.apply(me); applyChatSignals(me); }
+    if (me) { tracker.apply(me); party.apply(me); hauling.apply(me); guilds.apply(me); applyChatSignals(me); }
 
     // Theme auto-switch: track the manufacturer of the ship we're in; re-broadcast so the
     // overlay retints live when theme="auto".
@@ -4032,6 +4038,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     if (typeof body.haulingOpen === "boolean") config.haulingOpen = body.haulingOpen;
     if (typeof body.logViewOpen === "boolean") config.logViewOpen = body.logViewOpen;
     if (typeof body.verseFinderOpen === "boolean") config.verseFinderOpen = body.verseFinderOpen;
+    if (typeof body.guildsOpen === "boolean") config.guildsOpen = body.guildsOpen;
     if (typeof body.haulingShip === "string") config.haulingShip = body.haulingShip.trim();
     if (typeof body.webViewOpen === "boolean") config.webViewOpen = body.webViewOpen;
     // http/https only — this string ends up as an iframe src.
@@ -4202,6 +4209,13 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     if (q.get("check") === "1" && fromThisMachine(req)) await gameData.check();
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     res.end(JSON.stringify({ ...gameData.status(), inUse: tracker.loadedDataVersion }));
+    return;
+  }
+
+  // Guild Contracts widget. Polled; the view is local and small enough not to need a stream.
+  if (url === "/api/guilds" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(guilds.view()));
     return;
   }
 
