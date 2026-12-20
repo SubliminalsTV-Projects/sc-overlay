@@ -148,15 +148,23 @@ for (const m of missions) {
 //                               CitizensForProsperity_DestroyItems keys, plus 4 EckhartSecurity_KillNPC.
 //   ship  281 ->  290 (+9)   none 1899 -> 2024 (+126 -1)   fps unchanged at 136.
 //   old + added - removed == new for all seven counters, no residue.
-// ⚠️ Coverage is now 55.5%, just above the 55% floor. Do not lower the floor; a career-board
+// ⚠️ RE-PINNED 2026-12-20 for the same build's revision 4 publish (20261220T174626Z-13468618),
+// which restored 29 contracts and the real "Verified Bounty: …" titles:
+//
+//   4,417 -> 4,446 is +29 ADDED and -0 REMOVED; re-bucketed = 0 (title changes do not classify).
+//   type 1139 -> 1151 (+12)  Adaigo_{Nyx,PyroRegionA,Stanton1}_Lawful_Salvage_* (none).
+//   gen  1311 -> 1320 (+9)   BountyHuntersGuild_Bounty_Pyro_* (5) + MG_S_..._Space (4), KIllShip (ship).
+//   unk  1967 -> 1975 (+8)   CB_MG_R_BountyHuntersGuild_Bounty_* (BountyHuntersGuild_CareerBoard).
+//   ship 290 -> 299 (+9)   none 2024 -> 2036 (+12)   fps unchanged at 136. Coverage 55.5% -> 55.6%.
+// ⚠️ Coverage is now 55.6%, just above the 55% floor. Do not lower the floor; a career-board
 // rule is the lever if it gets closer.
-check("dataset size", missions.length, 4417);
-check("classified by generatorClass", byGenerator, 1311);
-check("classified by missionType", byType, 1139);
-check("needs the player to answer", unknown, 1967);
+check("dataset size", missions.length, 4446);
+check("classified by generatorClass", byGenerator, 1320);
+check("classified by missionType", byType, 1151);
+check("needs the player to answer", unknown, 1975);
 check("fps count", profile.fps, 136);
-check("ship count", profile.ship, 290);
-check("no-combat count", profile.none, 2024);
+check("ship count", profile.ship, 299);
+check("no-combat count", profile.none, 2036);
 check("every mission accounted for", byGenerator + byType + unknown, missions.length);
 
 // A wrong auto-label is worse than none, so guard the ceiling: if a future edit pushes coverage
