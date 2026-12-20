@@ -146,7 +146,10 @@ const orders = JSON.parse(readFileSync(join(dataDir, "hauling-orders.json"), "ut
   .contracts as Record<string, { orders?: { maxContainerSize?: number; minScu?: number; maxScu?: number }[] }>;
 
 const allHaul = Object.keys(missions).filter((k) => k.startsWith("HaulCargo"));
-check("853 HaulCargo keys, as briefed", allHaul.length === 853, String(allHaul.length));
+// 5.0.0-LIVE.13468618: 853 -> 852. HaulCargo_AToB_Nyx_Small_Medical_Intro was RENAMED to
+// ITG_Covalex_S_HaulCargo__Nyx_Small_Medical_Intro, which this prefix no longer matches; no other
+// HaulCargo key moved. It was a real contract, so the survivors go 441 -> 440 for the same reason.
+check("852 HaulCargo keys (853 before 5.0)", allHaul.length === 852, String(allHaul.length));
 
 const stubs = allHaul.filter((k) => isStub(missions[k], orders[k]?.orders ?? []));
 check("412 of them are generator stubs", stubs.length === 412, String(stubs.length));
@@ -157,7 +160,7 @@ check("a capped contract with no generatorClass is NOT a stub",
   !isStub(missions["HaulCargo_AToB_RefinedOre_Laranite_Stanton1"], orders["HaulCargo_AToB_RefinedOre_Laranite_Stanton1"]?.orders ?? []));
 
 const real = buildContracts(missions, orders);
-check("441 real contracts survive", real.length === 441, String(real.length));
+check("440 real contracts survive (441 before 5.0)", real.length === 440, String(real.length));
 
 // 🔑 THE HEADLINE. Within the three CORE families, rep is a pure function of the rank tier: not
 // a median, the only value in the set. Interstellar is excluded and tested separately below.

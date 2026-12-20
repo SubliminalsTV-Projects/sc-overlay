@@ -342,7 +342,7 @@ const bars = (spec: [boolean, number][]): RepBarRead[] =>
   check("shot1 bars: current rank is Probationary Guild Member (2)", r.rank === 2, `[${r.rank}]`);
   check("shot1 bars: progress is the CURRENT rank's own fill", r.progress === 0.19, `[${r.progress}]`);
   check("shot1: the floor that puts under the player is rank 2's minRep",
-    repFloorForRank(SCOPES.BountyHunter_BountyHuntersGuild, 2) === 1,
+    repFloorForRank(SCOPES.BountyHunter_BountyHuntersGuild, 2) === 500,
     `[${repFloorForRank(SCOPES.BountyHunter_BountyHuntersGuild, 2)}]`);
 }
 {

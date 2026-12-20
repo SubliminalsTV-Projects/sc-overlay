@@ -134,13 +134,29 @@ for (const m of missions) {
 //   unk  1822 -> 1825 (+3)  InterSec_BoardShip, InterSec_DefendDestructibleEntities_Nyx_Hard and
 //                           Intersec_EliminateSpecific_Rank1 (generator InterSec_KillFPS, no rule).
 //   fps: unchanged. old + added - removed == new for all seven counters; coverage stays 55.9%.
-check("dataset size", missions.length, 4141);
-check("classified by generatorClass", byGenerator, 1285);
-check("classified by missionType", byType, 1031);
-check("needs the player to answer", unknown, 1825);
+// ⚠️ REBASELINED 2026-12-20 for 5.0.0 LIVE (13468618, flight overlay-0151-prep). Reconciled the
+// same way:
+//
+//   4,141 -> 4,417 is +309 ADDED and -33 REMOVED; re-bucketed = 0.
+//   Most of the added set is 5.0's career board: *_CareerBoard generators across Shubin (64),
+//   Hockrow (30), Adagio (30), Eckhart (19), Red Wind (17), FTL (16), Ling (15), Northrock (13),
+//   Covalex (12), Cornerstone (12), BHG (10), Rayari (5), plus 13 NoticeBoard_Nyx1.
+//   gen  1285 -> 1311 (+27 -1)  incl. 9 new BountyHuntersGuild_KIllShip (all ship).
+//   type 1031 -> 1139 (+108)    missionType rules, all combat none.
+//   unk  1825 -> 1967 (+174 -32) mostly career-board contracts with no classifier rule; the 32
+//                               removed are HeadHunters_DestroyItems (12) and a 16-for-16 swap of
+//                               CitizensForProsperity_DestroyItems keys, plus 4 EckhartSecurity_KillNPC.
+//   ship  281 ->  290 (+9)   none 1899 -> 2024 (+126 -1)   fps unchanged at 136.
+//   old + added - removed == new for all seven counters, no residue.
+// ⚠️ Coverage is now 55.5%, just above the 55% floor. Do not lower the floor; a career-board
+// rule is the lever if it gets closer.
+check("dataset size", missions.length, 4417);
+check("classified by generatorClass", byGenerator, 1311);
+check("classified by missionType", byType, 1139);
+check("needs the player to answer", unknown, 1967);
 check("fps count", profile.fps, 136);
-check("ship count", profile.ship, 281);
-check("no-combat count", profile.none, 1899);
+check("ship count", profile.ship, 290);
+check("no-combat count", profile.none, 2024);
 check("every mission accounted for", byGenerator + byType + unknown, missions.length);
 
 // A wrong auto-label is worse than none, so guard the ceiling: if a future edit pushes coverage

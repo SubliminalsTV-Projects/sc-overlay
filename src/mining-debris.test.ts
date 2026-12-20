@@ -51,17 +51,30 @@ check("a non-finite read gets none", verdict(NaN) === null && verdict(Infinity) 
 
 console.log("\nore");
 check("a rock signature reads as ore", verdict(3170) === "ore", "Quantainium ×1 = " + verdict(3170));
-check("...at every cluster size", data.rocks[0].sigs.every((s) => verdict(s) === "ore" || verdict(s) === "ore-or-debris"));
+// 🔴 5.0.0-LIVE.13468618 added a second, lower family of rocks (Savrilium 1,600, Beryl 1,770,
+// Gold 1,782, Bexalite 1,800, Laranite 1,912, Aslarite 1,920, Titanium 1,927, Agricium 1,942,
+// Torite 1,950). A SINGLE one of those reads below MIN_SIGNATURE and is deliberately ignored
+// (the floor is Sub's "tiny contacts I don't want announced" rule). That is a product call, not
+// a test fix, so the floor's effect is stated here rather than hidden: every cluster size AT OR
+// ABOVE the floor reads as ore, for every rock in the table, and the sub-floor ones are named.
+const inRange = data.rocks.flatMap((r) => r.sigs).filter((s) => s >= 2000);
+check("...at every cluster size at or above the floor, for every rock",
+  inRange.length > 0 && inRange.every((s) => verdict(s) === "ore" || verdict(s) === "ore-or-debris"), String(inRange.length));
+const belowFloor = data.rocks.filter((r) => r.sigs.some((s) => s < 2000)).map((r) => r.name + " " + r.base);
+check("the single-rock signatures below the 2,000 floor are exactly the nine 5.0 added",
+  belowFloor.length === 9 && data.rocks.flatMap((r) => r.sigs).filter((s) => s < 2000).every((s) => verdict(s) === null),
+  belowFloor.join(", "));
 check("17,000 (Lindinium ×5) is plain ore, not ambiguous",
   ore(17000) && verdict(17000) === "ore", String(verdict(17000)));
 check("19,200 (Savrilium ×6 / Aslarite ×5) is plain ore too",
   verdict(19200) === "ore", String(verdict(19200)));
 
 console.log("\nore AND debris — the values where both are possible");
-// These two are the whole reason the verdict exists rather than a boolean.
+// These are the whole reason the verdict exists rather than a boolean. 5.0 added 8,000 (the new
+// 1,600 Savrilium ×5); before 5.0 it was 16,000 and 18,000 only.
 const both = Object.keys(data.index).map(Number).filter((s) => isDebrisValue(s)).sort((a, b) => a - b);
-check("exactly two values in the table are also debris values",
-  both.length === 2 && both[0] === 16000 && both[1] === 18000, both.join(", "));
+check("exactly three values in the table are also debris values",
+  both.length === 3 && both[0] === 8000 && both[1] === 16000 && both[2] === 18000, both.join(", "));
 check("16,000 is Savrilium ×5 OR debris", verdict(16000) === "ore-or-debris"
   && data.index["16000"][0].name === "Savrilium", String(verdict(16000)));
 check("18,000 is Bexalite ×5 OR debris", verdict(18000) === "ore-or-debris"
@@ -69,7 +82,8 @@ check("18,000 is Bexalite ×5 OR debris", verdict(18000) === "ore-or-debris"
 
 console.log("\ndebris and unknown");
 check("a multiple of 2,000 with no rock is debris",
-  [2000, 4000, 6000, 8000, 10000, 12000, 14000, 20000, 22000, 24000].every((s) => verdict(s) === "debris"));
+  [2000, 4000, 6000, 10000, 12000, 14000, 20000, 22000, 24000].every((s) => verdict(s) === "debris"));
+check("8,000 is Savrilium ×5 OR debris since 5.0", verdict(8000) === "ore-or-debris", String(verdict(8000)));
 check("in range, no rock, not a panel count -> unknown",
   verdict(2500) === "unknown" && verdict(4001) === "unknown" && verdict(15555) === "unknown",
   "4,001 was 'debris' under the old rule");

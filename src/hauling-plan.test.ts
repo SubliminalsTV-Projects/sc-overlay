@@ -675,21 +675,22 @@ check("an empty board quotes no rate at all",
 // ── 4.10.3: the RSI Galaxy with its cargo module (Sub, 2026-11-12) ──
 // Measured from the 4.10.3-LIVE.13165946 datacore by tools/build-ships-extra.mjs, which lands in
 // data/ships-extra.json and is merged OVER ships.json. Hull: two 2x4x4 rear grids. Cargo module:
-// two 4x16x4 bays plus a lift whose own loadout carries a 6x12x2 grid.
+// two 4x16x4 bays plus a lift whose own loadout carries a 6x12x2 grid. 🔴 5.0.0-LIVE.13468618 made
+// the lift grid 6x12x3 (re-measured by the same tool), so the module is 792 SCU since 5.0, not 720.
 {
   const raw = JSON.parse(readFileSync(join(DATA_DIR, "ships.json"), "utf8"));
   // Since 4.10.3 build-ships.mjs emits a Galaxy of its own, but without the module (500 SCU).
-  check("ships.json alone has no 720 SCU Galaxy (or the merge checks below are free)",
-    raw.ships.RSI_Galaxy?.totalScu !== 720, String(raw.ships.RSI_Galaxy?.totalScu));
+  check("ships.json alone has no 792 SCU Galaxy (or the merge checks below are free)",
+    raw.ships.RSI_Galaxy?.totalScu !== 792, String(raw.ships.RSI_Galaxy?.totalScu));
   const gx = data.ship("RSI_Galaxy");
-  check("the Galaxy is a hull, 720 SCU with the cargo module", gx?.totalScu === 720, String(gx?.totalScu));
+  check("the Galaxy is a hull, 792 SCU with the cargo module", gx?.totalScu === 792, String(gx?.totalScu));
   const shape = (gx?.grids ?? []).map((g) => `${g.w}x${g.l}x${g.h}:${g.maxBox?.x}x${g.maxBox?.y}x${g.maxBox?.z}`).join(",");
   check("...five grids: two module bays, the lift, two rear grids, with their box caps",
-    shape === "4x16x4:2x8x2,4x16x4:2x8x2,6x12x2:2x8x2,2x4x4:2x4x2,2x4x4:2x4x2", shape);
+    shape === "4x16x4:2x8x2,4x16x4:2x8x2,6x12x3:2x8x2,2x4x4:2x4x2,2x4x4:2x4x2", shape);
   const lift = (gx?.grids ?? []).filter((g) => String(g.port).startsWith("hardpoint_lift"));
   const liftScu = lift.reduce((n, g) => n + g.w * g.l * g.h, 0);
-  check("...144 SCU of it is on the lift, 576 inside the ship",
-    lift.length === 1 && liftScu === 144 && (gx?.totalScu ?? 0) - liftScu === 576, `${liftScu}`);
+  check("...216 SCU of it is on the lift, 576 inside the ship",
+    lift.length === 1 && liftScu === 216 && (gx?.totalScu ?? 0) - liftScu === 576, `${liftScu}`);
   const extra = JSON.parse(readFileSync(join(DATA_DIR, "ships-extra.json"), "utf8"));
   check("...and the merge kept every ships.json hull",
     data.counts().ships === new Set([...Object.keys(raw.ships), ...Object.keys(extra.ships)]).size,
@@ -698,7 +699,8 @@ check("an empty board quotes no rate at all",
     data.ship("RSI Galaxy (Cargo Module)")?.className === "RSI_Galaxy",
     String(data.ship("RSI Galaxy (Cargo Module)")?.className));
   // The lift is 12 cells long, so a 32 SCU stick (2x8x2, Y only) fits once per row: 3 on the lift,
-  // 8 per module bay, none in the rear grids (capped at 16 SCU). 19 x 32 + 7 x 16 fills all 720.
+  // 8 per module bay, none in the rear grids (capped at 16 SCU). 19 x 32 + 7 x 16 fills 720; the
+  // lift's third cell layer (6x12x1, 72 SCU) only takes 1-high boxes, so 36 x 2 SCU fill the rest.
   const G = (gx?.grids ?? []).map((g) => ({ name: String(g.port), w: g.w, l: g.l, h: g.h, maxBox: g.maxBox ?? undefined }));
   const box = (n: number, scu: number, dims: [number, number, number]) =>
     Array.from({ length: n }, () => ({ scu, dims, confidence: "confirmed" as const }));
@@ -706,16 +708,16 @@ check("an empty board quotes no rate at all",
   check("...takes at most nineteen 32 SCU boxes (three on the lift)",
     only32.placements.length === 19 && only32.placements.filter((p) => p.grid.startsWith("hardpoint_lift")).length === 3,
     `${only32.placements.length} placed`);
-  const full = packCargo(G, itemsFromBoxes([...box(19, 32, [2, 8, 2]), ...box(7, 16, [2, 4, 2])], "gx"));
-  check("...and 19 x 32 + 7 x 16 fills all 720", full.fits && full.unplaced.length === 0, `${full.unplaced.length} left`);
+  const full = packCargo(G, itemsFromBoxes([...box(19, 32, [2, 8, 2]), ...box(7, 16, [2, 4, 2]), ...box(36, 2, [1, 2, 1])], "gx"));
+  check("...and 19 x 32 + 7 x 16 + 36 x 2 fills all 792", full.fits && full.unplaced.length === 0, `${full.unplaced.length} left`);
   // The log names the ship by class + entity id; the tracker strips the id.
   const tracker = new HaulingTracker();
   const ev = parseMissionEvent(parseLine(
     "<2026-11-12T20:00:00.000Z> [Notice] <Vehicle Control Flow> CVehicleMovementBase::SetDriver: Local client node [1234] requesting control token for 'RSI_Galaxy_987654321' [987654321] [Team_CGP4][Vehicle]"));
   if (ev) tracker.apply(ev);
   const fromLog = buildHaulingPlan(tracker.view(), data);
-  check("flying one (from the log) plans against its 720 SCU hold",
-    fromLog.ship?.className === "RSI_Galaxy" && fromLog.ship.totalScu === 720,
+  check("flying one (from the log) plans against its 792 SCU hold",
+    fromLog.ship?.className === "RSI_Galaxy" && fromLog.ship.totalScu === 792,
     JSON.stringify(fromLog.ship && { c: fromLog.ship.className, s: fromLog.ship.totalScu, src: fromLog.ship.source }));
 }
 

@@ -12,7 +12,7 @@
 //      `entityClassName`. build-ships reads only the name, so its loadout rule finds nothing.
 //   2. Its PREFIX rule would then match all five `rsi_galaxy_cargogrid_*` records ONCE each:
 //      500 SCU, with the medical module's 4 SCU cubby and an unmounted garage lift counted in,
-//      and the module's two 256 SCU bays counted once. The real cargo-module total is 720.
+//      and the module's two 256 SCU bays counted once. The real cargo-module total is 720 (4.10.3), 792 since 5.0.
 //
 // What it measures, per entry below: the hull's own default loadout (minus the module port),
 // plus the chosen module's loadout, plus ONE level of nesting — an item mounted there whose own
@@ -54,7 +54,7 @@ const ENTRIES = [
 /** Hand-checked against the records on 4.10.3-LIVE.13165946 (2026-11-12). The build refuses to
  *  write if any of these moves, so a patch that changes one of these hulls says so loudly. */
 const EXPECT = {
-  RSI_Galaxy: { totalScu: 720, grids: ["4x16x4", "4x16x4", "6x12x2", "2x4x4", "2x4x4"] },
+  RSI_Galaxy: { totalScu: 792, grids: ["4x16x4", "4x16x4", "6x12x3", "2x4x4", "2x4x4"] }, // 5.0: lift 6x12x2 -> 6x12x3 (4.10.3 was 720)
   ANVL_Liberator: { totalScu: 400, grids: ["6x8x4", "4x8x4", "4x5x4"] },
 };
 
