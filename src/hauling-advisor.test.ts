@@ -56,6 +56,15 @@ const s4 = parseRouteShape("HaulCargo_SingleToMulti2_Processed_ProcessedFood_Sta
 check("4 orders across 2 drops is still 2 drops", s4.dropoffs === 2, `got ${s4.dropoffs}`);
 const s5 = parseRouteShape("HaulCargo_SingleToMulti_Bulk_Mixed", 3);
 check("an unnumbered shape falls back to the order count", s5.dropoffs === 3);
+// 5.0: the Transport Guild's keys carry a prefix before the token and spell the shape `1to3`.
+const s6 = parseRouteShape("CB_ITG_Covalex_G_HaulCargo_1to3_AidConstruction_Reverse_Bulk", 3);
+check("5.0 `1to3` behind a prefix is 1 pickup, 3 drops", s6.pickups === 1 && s6.dropoffs === 3, `${s6.pickups}->${s6.dropoffs}`);
+const s7 = parseRouteShape("CB_ITG_Covalex_G_HaulCargo_3to1_AidConstruction_Bulk", 3);
+check("5.0 `3to1` is 3 pickups, 1 drop", s7.pickups === 3 && s7.dropoffs === 1, `${s7.pickups}->${s7.dropoffs}`);
+const s8 = parseRouteShape("ITG_Covalex_S_HaulCargo_AToB_Nyx_MassResource_Bulk", 2);
+check("AToB behind a prefix is still 1 and 1", s8.pickups === 1 && s8.dropoffs === 1);
+const s9 = parseRouteShape("ITG_Covalex_S_HaulCargo__Nyx_Small_Medical_Intro", 2);
+check("an empty shape segment (the renamed intro) reads as 1 and 1", s9.pickups === 1 && s9.dropoffs === 1);
 
 // ── The ladder ────────────────────────────────────────────────────────────────────────────
 console.log("\n── the ladder ──");
@@ -160,11 +169,40 @@ check("a capped contract with no generatorClass is NOT a stub",
   !isStub(missions["HaulCargo_AToB_RefinedOre_Laranite_Stanton1"], orders["HaulCargo_AToB_RefinedOre_Laranite_Stanton1"]?.orders ?? []));
 
 const real = buildContracts(missions, orders);
-check("440 real contracts survive (441 before 5.0)", real.length === 440, String(real.length));
+// 440 classic (`HaulCargo_` prefix) survivors, PLUS what the token + employer rule admits since
+// 2026-12-20 (isHaulContract). Reconciled by KEY, not just by count, so a swap cannot hide.
+const classicReal = real.filter((c) => c.key.startsWith("HaulCargo"));
+check("440 classic contracts survive (441 before 5.0)", classicReal.length === 440, String(classicReal.length));
+const added = real.filter((c) => !c.key.startsWith("HaulCargo")).map((c) => c.key).sort();
+check("21 more come in by the HaulCargo token: 461 in all", real.length === 461 && added.length === 21,
+  `${real.length} rows, ${added.length} added`);
+// 5.0's Transport Guild hauls, which the prefix filter silently dropped (finding d).
+const cbHauls = added.filter((k) => k.startsWith("CB_ITG_"));
+check("all 12 Covalex career-board hauls (`*_CareerBoard`) are in", cbHauls.length === 12
+  && cbHauls.every((k) => missions[k].generatorClass === "Covalex_CareerBoard"), cbHauls.join(","));
+const itg = added.filter((k) => k.startsWith("ITG_"));
+check("all 7 renamed `ITG_Covalex_S_HaulCargo_...` keys are in", itg.length === 7
+  && itg.every((k) => k.startsWith("ITG_Covalex_S_HaulCargo_")), itg.join(","));
+check("...including the renamed intro haul that used to be HaulCargo_AToB_Nyx_Small_Medical_Intro",
+  itg.includes("ITG_Covalex_S_HaulCargo__Nyx_Small_Medical_Intro"));
+// The other two: event hauls posted by a hauling employer (Ling). Real hauls, kept on purpose.
+const rest = added.filter((k) => !k.startsWith("CB_ITG_") && !k.startsWith("ITG_"));
+check("the remaining 2 are Ling's RSI Discovery Month hauls",
+  rest.length === 2 && rest.every((k) => k.startsWith("Iasi_") && missions[k].giver === "Ling Family Hauling"), rest.join(","));
+// What the token alone would have let in, and why it does not.
+const realKeys = new Set(real.map((c) => c.key));
+const fights = Object.keys(missions).filter((k) => /^(Foxwell|HH)_.*_HaulCargo_/.test(k));
+check("Foxwell / Headhunters cargo RECOVERIES stay out (employers who never post a plain haul)",
+  fights.length >= 3 && fights.every((k) => !realKeys.has(k)), fights.join(","));
+const parcels = Object.keys(missions).filter((k) => /^(CB_)?ITG_.*HaulCargo_.*SmallBits/.test(k));
+check("Ling's SmallBits parcel runs stay out (mission items, no SCU to price)",
+  parcels.length === 7 && parcels.every((k) => !realKeys.has(k)), `${parcels.length}`);
 
 // 🔑 THE HEADLINE. Within the three CORE families, rep is a pure function of the rank tier: not
 // a median, the only value in the set. Interstellar is excluded and tested separately below.
-const core = real.filter((c) => c.missionType !== "Hauling - Interstellar");
+// The tier rule is about the CLASSIC board's titled ladder; the 5.0 career-board rows carry no rank
+// word and (in the dataset) no rep, so they are measured separately above.
+const core = classicReal.filter((c) => c.missionType !== "Hauling - Interstellar");
 const REP_BY_RANK: Record<string, number> = {
   Rookie: 50, Junior: 500, Member: 1000, Experienced: 2000, Senior: 4000, Master: 8000,
 };
@@ -177,7 +215,7 @@ for (const [rank, expected] of Object.entries(REP_BY_RANK)) {
 }
 
 // ⚠️ Interstellar is the one family that breaks the tier rule, and only at the two ends.
-const inter = real.filter((c) => c.missionType === "Hauling - Interstellar");
+const inter = classicReal.filter((c) => c.missionType === "Hauling - Interstellar");
 check("Interstellar exists and is small", inter.length === 48, String(inter.length));
 for (const rank of ["Junior", "Member", "Experienced", "Senior"] as const) {
   const rs = inter.filter((c) => c.rank === rank);

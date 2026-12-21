@@ -1069,12 +1069,13 @@ function haulingPlaceSuggestions(q: string): { name: string; hint: string | null
 // per unit of handling, which is the accept/skip decision at the board, and answers "how many of
 // these to the next rung".
 
-/** Built once: `buildContracts` walks 853 keys against the orders table, and neither dataset
- *  changes while the process is up. */
+/** Built once: `buildContracts` walks the dataset's missions against the orders table, and neither
+ *  dataset changes while the process is up. The WHOLE map goes in: since 5.0 a hauling contract's
+ *  key need not start with `HaulCargo` (see isHaulContract), so prefiltering here would drop them. */
 let advisorRows: AdvisorContract[] | null = null;
 function advisorContracts(): AdvisorContract[] {
   if (advisorRows) return advisorRows;
-  const missions = tracker.missionsByKeyPrefix("HaulCargo");
+  const missions = tracker.missionsByKeyPrefix("");
   const orders = haulingData.contracts();
   advisorRows = buildContracts(missions as never, orders as never);
   console.log(`[hauling] advisor: ${advisorRows.length} rankable contract types`);

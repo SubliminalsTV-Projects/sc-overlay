@@ -149,7 +149,18 @@ export interface RouteShape {
  * 13 contracts) where the key genuinely does not say.
  */
 export function parseRouteShape(key: string, orderCount = 1): RouteShape {
-  const raw = key.split("_")[1] ?? "";
+  // The shape is the segment AFTER the `HaulCargo` token, wherever that sits: 5.0 put Transport
+  // Guild contracts behind prefixes (`CB_ITG_Covalex_S_HaulCargo_1to3_...`), and a key with no
+  // token at all reads its second segment as it always did.
+  const parts = key.split("_");
+  const at = parts.indexOf("HaulCargo");
+  const raw = parts[(at >= 0 ? at : 0) + 1] ?? "";
+  // 5.0's spelling: `1to3` = one pickup, three drop-offs; `3to1` the reverse.
+  // ⚠️ The direction is the KEY's word, and the key can disagree with the title: the
+  // `..._1to3_ResourceRequired_Reverse_*` career-board runs are titled "Multi-Pickup". The STOP
+  // COUNT (what handlingEffort charges) is the same either way; only a "3 drops" label can be wrong.
+  const nm = /^(\d+)to(\d+)$/i.exec(raw);
+  if (nm) return { pickups: Number(nm[1]) || 1, dropoffs: Number(nm[2]) || 1, raw };
   const single = /^SingleToMulti(\d*)$/.exec(raw);
   if (single) return { pickups: 1, dropoffs: Number(single[1]) || Math.max(1, orderCount), raw };
   const multi = /^Multi(\d*)ToSingle$/.exec(raw);
@@ -245,16 +256,51 @@ export function isStub(m: AdvisorMission, orders: AdvisorOrder[] = []): boolean 
   return !m.generatorClass && !orders.some((o) => o.maxContainerSize != null);
 }
 
-/** Normalise the two shipped datasets into rankable rows, stubs already dropped. */
+/**
+ * 🔑 WHICH CONTRACTS ARE HAULS — read off the game data, not a list (Sub, 2026-12-20).
+ *
+ * Until 5.0 every hauling contract's DebugName started `HaulCargo_`, and that prefix was the
+ * filter. 5.0 moved the Transport Guild's work behind prefixes — `CB_ITG_Covalex_S_HaulCargo_...`
+ * on the Nyx career boards, and the renamed `ITG_Covalex_S_HaulCargo__Nyx_Small_Medical_Intro` —
+ * so the prefix silently dropped them. The game still names every cargo-haul template with the
+ * `HaulCargo` TOKEN, so that is the first test.
+ *
+ * The token alone is too wide: Foxwell's and the Headhunters' "Red Level" recoveries are
+ * `HaulCargo` templates too, but they are fights that end in a delivery, offered by employers that
+ * never post a plain haul. So the second test is the EMPLOYER: a contract counts when its giver is
+ * one the dataset already shows posting classic `HaulCargo_` contracts (Covalex, Ling, Red Wind,
+ * Dead Saints today). Nothing here names a giver; the set is whatever the shipped data says.
+ */
+export function isHaulContract(key: string, giver: string | null | undefined, haulers: ReadonlySet<string>): boolean {
+  if (key.startsWith("HaulCargo")) return true;
+  return key.split("_").includes("HaulCargo") && !!giver && haulers.has(giver);
+}
+
+/** Every giver that posts a classic `HaulCargo_` contract — the employers of the hauling trade. */
+export function haulingEmployers(missions: Record<string, AdvisorMission>): Set<string> {
+  const out = new Set<string>();
+  for (const [key, m] of Object.entries(missions)) {
+    if (key.startsWith("HaulCargo") && m.giver) out.add(m.giver);
+  }
+  return out;
+}
+
+/** Normalise the two shipped datasets into rankable rows, stubs already dropped. Takes the WHOLE
+ *  missions map: which keys are hauls is decided here (see isHaulContract). */
 export function buildContracts(
   missions: Record<string, AdvisorMission>,
   orders: Record<string, { orders?: AdvisorOrder[] } | undefined>,
 ): AdvisorContract[] {
   const out: AdvisorContract[] = [];
+  const haulers = haulingEmployers(missions);
   for (const [key, m] of Object.entries(missions)) {
-    if (!key.startsWith("HaulCargo")) continue;
+    if (!isHaulContract(key, m.giver, haulers)) continue;
     const os = orders[key]?.orders ?? [];
     if (!os.length || isStub(m, os)) continue;
+    // A row this module can price has SCU to move. Ling's career-board "SmallBits" runs carry
+    // mission ITEMS (`kind: MissionItem`, no SCU, no container) — parcels, not cargo — and would
+    // otherwise rank as zero boxes for a full payout, i.e. top of every money list.
+    if (!os.some((o) => (o.minScu ?? 0) > 0 || (o.maxScu ?? 0) > 0)) continue;
     const t = parseBoardTitle(m.title ?? "");
     let scuLo = 0, scuHi = 0, boxesAtScuLo = 0, boxesAtScuHi = 0, cap = 0;
     for (const o of os) {
