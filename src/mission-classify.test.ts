@@ -57,19 +57,43 @@ check("Bounty Hunter with no generator -> unknown",
 check("empty input -> unknown", classifyMission({}).combat, null);
 
 // --- coverage over the REAL dataset ----------------------------------------------------------
-type Row = { generatorClass?: string; missionType?: string };
-const dataPath = join(import.meta.dirname, "..", "data", "blueprints.latest.json");
-const missions: Row[] = Object.values(JSON.parse(readFileSync(dataPath, "utf8")).missions);
+// --- career-board guild (5.0): the game's guild slug, after generator and missionType ----------
+check("a resource-guild career-board contract -> none via guild",
+  classifyMission({ generatorClass: "Shubin_CareerBoard", missionType: null, guild: "resource" }),
+  { combat: "none", activity: null, source: "guild" });
+check("a mercenary-guild one still asks (fps or ship is not in the guild)",
+  needsCombatSurvey({ generatorClass: "EckhartSecurity_CareerBoard", missionType: "Mercenary", guild: "mercenary" }), true);
+check("missionType still beats guild",
+  classifyMission({ generatorClass: "Shubin_CareerBoard", missionType: "Collection", guild: "resource" }).source, "missionType");
 
-let byGenerator = 0, byType = 0, unknown = 0;
+type Row = { generatorClass?: string; missionType?: string; guild?: string | null };
+const dataPath = join(import.meta.dirname, "..", "data", "blueprints.latest.json");
+// The guild comes from the same game data the app reads (MissionTracker.guildOfGenerator).
+const guildOf: Record<string, string> = JSON.parse(
+  readFileSync(join(import.meta.dirname, "..", "data", "guild-contracts.json"), "utf8")).generators;
+const missions: Row[] = (Object.values(JSON.parse(readFileSync(dataPath, "utf8")).missions) as Row[])
+  .map((m) => ({ ...m, guild: m.generatorClass ? guildOf[m.generatorClass] ?? null : null }));
+
+let byGenerator = 0, byType = 0, byGuild = 0, unknown = 0;
 const profile: Record<string, number> = {};
 for (const m of missions) {
   const c = classifyMission(m);
   if (c.source === "generator") byGenerator++;
   else if (c.source === "missionType") byType++;
+  else if (c.source === "guild") byGuild++;
   else unknown++;
   if (c.combat) profile[c.combat] = (profile[c.combat] ?? 0) + 1;
 }
+
+// 🔑 THE EVIDENCE FOR THE GUILD RULE, re-measured on every dataset: every resource-guild contract the
+// generator/missionType tables can classify WITHOUT the guild must already be "none". The day CIG
+// gives the Resource Workers a contract those tables call fps or ship, this fails and the rule has
+// to be revisited, rather than quietly labelling a fight "no combat required".
+const resourceKnown = missions.filter((m) => m.guild === "resource")
+  .map((m) => classifyMission({ generatorClass: m.generatorClass, missionType: m.missionType }).combat)
+  .filter((c) => c !== null);
+check("resource guild: every contract the tables already classify is no-combat (27 of 27)",
+  [resourceKnown.length, resourceKnown.filter((c) => c !== "none").length], [27, 0]);
 
 // 🔑 These are LOWER than a first pass suggests, on purpose. Folding the 51 `_Patrol` missions
 // into "ship" would push generator coverage to 940 — but a patrol can be flown or walked, so
@@ -158,18 +182,27 @@ for (const m of missions) {
 //   ship 290 -> 299 (+9)   none 2024 -> 2036 (+12)   fps unchanged at 136. Coverage 55.5% -> 55.6%.
 // ⚠️ Coverage is now 55.6%, just above the 55% floor. Do not lower the floor; a career-board
 // rule is the lever if it gets closer.
+// ⚠️ 2026-12-20 (flight 50fixes, Sub's call): THAT LEVER, pulled. The career-board GUILD rule above
+// (resource -> none). Same dataset, so nothing was added or removed; 79 missions move bucket:
+//   unk  1975 -> 1896 (-79)  Shubin_CareerBoard 63, Adagio_CareerBoard 13, Cornerstone 3 (its
+//                            "Run Diagnostics" Investigation contracts), all missionType null or
+//                            a type with no rule.
+//   guild   0 ->   79 (+79)  the same 79.   none 2036 -> 2115 (+79).   gen, type, fps, ship unchanged.
+//   Coverage 55.6% -> 57.4%. The 80 career-board contracts still asking are the mercenary guild's 72
+//   (fps or ship is not in the data) and 8 NoticeBoard_Nyx1, which no guild claims.
 check("dataset size", missions.length, 4446);
 check("classified by generatorClass", byGenerator, 1320);
 check("classified by missionType", byType, 1151);
-check("needs the player to answer", unknown, 1975);
+check("classified by career-board guild", byGuild, 79);
+check("needs the player to answer", unknown, 1896);
 check("fps count", profile.fps, 136);
 check("ship count", profile.ship, 299);
-check("no-combat count", profile.none, 2036);
-check("every mission accounted for", byGenerator + byType + unknown, missions.length);
+check("no-combat count", profile.none, 2115);
+check("every mission accounted for", byGenerator + byType + byGuild + unknown, missions.length);
 
 // A wrong auto-label is worse than none, so guard the ceiling: if a future edit pushes coverage
 // way up, it probably started guessing. 61% is the honest number today.
-const covered = (byGenerator + byType) / missions.length;
+const covered = (byGenerator + byType + byGuild) / missions.length;
 check("coverage in the honest band (55-70%)", covered > 0.55 && covered < 0.70, true);
 
 console.log(`\n${failed === 0 ? "ALL PASS" : failed + " FAILED"}  —  ${(covered * 100).toFixed(1)}% derived, ${unknown} missions ask the player`);

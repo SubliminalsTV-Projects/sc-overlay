@@ -44,7 +44,7 @@ export interface MissionClassification {
   combat: CombatProfile | null;
   activity: MissionActivity | null;
   /** Where the answer came from — drives how much the UI trusts it. */
-  source: "generator" | "missionType" | null;
+  source: "generator" | "missionType" | "guild" | null;
 }
 
 /** Generator-class SUFFIXES that name the activity outright. Matched against the trailing
@@ -90,8 +90,25 @@ const TYPE_RULES: Record<string, { combat: CombatProfile; activity: MissionActiv
   "Research": { combat: "none", activity: "investigation" },
 };
 
-/** Derive what we can from the game data. `combat: null` is the signal to ask the player. */
-export function classifyMission(m: { generatorClass?: string | null; missionType?: string | null }): MissionClassification {
+/**
+ * 5.0 CAREER-BOARD GUILDS, by the game's own guild slug (`data/guild-contracts.json`, which maps
+ * each `*_CareerBoard` generator to the guild whose board posts it). Career-board generators carry
+ * no activity token, so neither table above can read them; their GUILD is the game data that can.
+ *
+ * 🔑 Only "resource" (the game's "Resource Workers": Shubin, Adagio, Cornerstone) earns a rule, and
+ * the evidence is the dataset itself: of the resource-guild contracts the rules above ALREADY
+ * classify, every one is `none` — no contradiction (`test:classify` re-measures that on each
+ * dataset and fails the day one appears). Mercenary is left out because it cannot say fps from
+ * ship; transport and science need nothing (the tables above already cover all of theirs).
+ * `activity` stays null: the guild says "no combat required", not mining-vs-salvage.
+ */
+const GUILD_RULES: Record<string, { combat: CombatProfile; activity: MissionActivity | null }> = {
+  resource: { combat: "none", activity: null },
+};
+
+/** Derive what we can from the game data. `combat: null` is the signal to ask the player.
+ *  `guild` is the career-board guild slug of the mission's generator, when it has one. */
+export function classifyMission(m: { generatorClass?: string | null; missionType?: string | null; guild?: string | null }): MissionClassification {
   const g = m.generatorClass ?? "";
   if (g) {
     for (const r of GENERATOR_RULES) {
@@ -100,11 +117,13 @@ export function classifyMission(m: { generatorClass?: string | null; missionType
   }
   const t = m.missionType ? TYPE_RULES[m.missionType] : undefined;
   if (t) return { combat: t.combat, activity: t.activity, source: "missionType" };
+  const gr = m.guild ? GUILD_RULES[m.guild] : undefined;
+  if (gr) return { combat: gr.combat, activity: gr.activity, source: "guild" };
   return { combat: null, activity: null, source: null };
 }
 
 /** Whether the completion report should ask the combat question for this mission. */
-export function needsCombatSurvey(m: { generatorClass?: string | null; missionType?: string | null }): boolean {
+export function needsCombatSurvey(m: { generatorClass?: string | null; missionType?: string | null; guild?: string | null }): boolean {
   return classifyMission(m).combat === null;
 }
 

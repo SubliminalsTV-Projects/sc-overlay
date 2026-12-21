@@ -924,7 +924,7 @@ export interface TrackedView {
     poolProgress: { owned: number; total: number } | null;
     /** What the game data already says the mission involves. `combat: null` is what makes
      *  the report ask the player instead of telling them. */
-    classification: { combat: CombatProfile | null; activity: MissionActivity | null; source: "generator" | "missionType" | null };
+    classification: { combat: CombatProfile | null; activity: MissionActivity | null; source: "generator" | "missionType" | "guild" | null };
   } | null;
   /** The manually-pinned missionId, or null when auto-following. */
   selectedId: string | null;
@@ -3296,6 +3296,21 @@ export class MissionTracker extends EventEmitter {
     return { reset: true, cleared, rebuilt: this.repAccruedMissionIds.size };
   }
 
+  /** Career-board generator -> the game's guild slug, from `data/guild-contracts.json`. Read once,
+   *  lazily; a missing or unreadable file just means no guild rule applies (the player is asked). */
+  private guildGenerators: Record<string, string> | null = null;
+  private guildOfGenerator(generatorClass: string): string | null {
+    if (!this.guildGenerators) {
+      try {
+        const j = JSON.parse(readFileSync(join(this.dataDir, "guild-contracts.json"), "utf8"));
+        this.guildGenerators = j && typeof j.generators === "object" && j.generators ? j.generators : {};
+      } catch {
+        this.guildGenerators = {};
+      }
+    }
+    return this.guildGenerators![generatorClass] ?? null;
+  }
+
   /** The player read the 5.0 rep-reset notice. */
   dismissRepResetNotice(): void {
     if (!this.repResetNotice) return;
@@ -5471,7 +5486,11 @@ export class MissionTracker extends EventEmitter {
             aUecPerHour: this.completionRate(),
             timesCompleted: key ? this.completedKeys.get(contractKeyOf(key)) ?? null : null,
             poolProgress: total > 0 ? { owned, total } : null,
-            classification: classifyMission({ generatorClass: mission?.generatorClass, missionType: mission?.missionType }),
+            classification: classifyMission({
+              generatorClass: mission?.generatorClass,
+              missionType: mission?.missionType,
+              guild: mission?.generatorClass ? this.guildOfGenerator(mission.generatorClass) : null,
+            }),
           }
         : null,
       selectedId: this.selectedMissionId,
