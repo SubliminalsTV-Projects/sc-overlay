@@ -7,14 +7,19 @@
 // the guard that must STAY GREEN, aborts on a no-op patch, requires the suite to reach its own
 // terminator, grades on the output TEXT, and restores the file from a copy held in memory.
 // C1 is the shipped bug itself.
+//
+// 2026-12-20 (5.0): a HOLE is no longer refused outright; the longest unbroken run is read as the
+// window (OCR dropped "JR." on Sub's scrolled Headhunters capture). C4 re-injects the old hole
+// refusal and C5 checks two equal runs are still refused. The 5.0 reader's own defects have their
+// controls in tools/control-rep50.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 const F = "src/rep-page.ts";
 const orig = readFileSync(F, "utf8");
 const C = [
   { name: "C1 old rule: every rank must be on screen",
-    from: "  if (!isWindow) return { layout: null, refusal: \"cards-incomplete\"",
-    to: "  if (best.cards.length !== scopes[best.key].ranks.length) return { layout: null, refusal: \"cards-incomplete\"",
+    from: "  if (longest < 2 || window.length !== 1) {",
+    to: "  if (best.cards.length !== scopes[best.key].ranks.length || window.length !== 1) {",
     reddens: ["standing-only, top row only: the page is READ", "a page with its last cards off screen is read as a WINDOW"],
     stays: ["standing-only: the whole page reads, as it does on Sub's screen", "the Standing ladder really has 7 ranks"] },
   { name: "C2 top-edge guard removed (green to the last visible card is accepted)",
@@ -27,11 +32,17 @@ const C = [
     to: "refusal: \"no-rank-reached\"",
     reddens: ["window 3-6, nothing green: refused cards-incomplete"],
     stays: ["no green anywhere is refused, not read as rank 0"] },
-  { name: "C4 hole check removed in the reader",
-    from: "    && best.cards.every((c, i) => i === 0 || c.rank === best!.cards[i - 1].rank + 1);",
-    to: "    && true;",
-    reddens: ["a window with a HOLE in it is REFUSED"],
+  { name: "C4 a hole refuses the page again (the pre-5.0 rule)",
+    from: "  if (longest < 2 || window.length !== 1) {",
+    to: "  if (runs.length !== 1 || longest < 2) {",
+    reddens: ["a window with a HOLE in it reads its longest unbroken run",
+              "5.0 Headhunters scrolled: the hole where Jr. Contractor was missed reads as the window 2-6"],
     stays: ["a page with its last cards off screen is read as a WINDOW"] },
+  { name: "C5 two equally long runs are picked between",
+    from: "window.length !== 1) {",
+    to: "window.length < 1) {",
+    reddens: ["two equally long runs are REFUSED, not picked between"],
+    stays: ["a window with a HOLE in it reads its longest unbroken run"] },
 ];
 let bad = 0;
 try {

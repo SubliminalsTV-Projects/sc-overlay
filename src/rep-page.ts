@@ -44,9 +44,14 @@ export interface RepCardBox {
 export interface RepLayout {
   /** The faction heading, verbatim from OCR (upper case, as the game draws it). */
   factionRaw: string;
-  /** The standing word under the heading ("NEUTRAL"). This is the player's FactionReputation
-   *  standing and has nothing to do with the section's ladder — kept for diagnostics only, and
-   *  deliberately never written anywhere. */
+  /** The word under the heading ("NEUTRAL"). Kept for diagnostics only, and deliberately never
+   *  written anywhere.
+   *
+   *  🔴 IT IS NOT A RANK, AND ON 5.0 IT IS NOT EVEN THE STANDING LADDER'S RANK. Measured on Sub's
+   *  eleven 5.0 captures (2026-12-20): it read NEUTRAL on EVERY faction, including Bounty Hunters
+   *  Guild with the player at Junior Guild Member and InterSec at Head Contractor. It is the
+   *  faction's attitude to the player, and 5.0 renamed the bottom rank from "Neutral" to
+   *  "Applicant", so the two no longer even share a word. The rank is read from the TILES. */
   standingRaw: string | null;
   /** The section header, verbatim ("BOUNTY HUNTING"). */
   sectionRaw: string;
@@ -158,10 +163,15 @@ export function repRefusalWorthReporting(r: RepLayoutResult): boolean {
  *  ⚠️ A token made only of these letters is normalised whether or not it was a numeral, so a real
  *  word like "Ill" would become "III". That is unavoidable without context and it is harmless
  *  here, because the vocabulary is closed: no rank name in `rep-scopes.json` is such a word, and
- *  the test asserts that against the shipped file rather than taking it on trust. */
+ *  the test asserts that against the shipped file rather than taking it on trust.
+ *
+ *  🔑 A DIGIT ONE IS THE THIRD GLYPH OCR RETURNS FOR A CAPITAL I. Measured on Sub's 5.0 capture of
+ *  the Headhunters page (2026-12-20): `Rank II` came back as "RANK 11". Only tokens of two or more
+ *  characters are touched, so a real lone digit ("Prestige 1") is never rewritten, and no shipped
+ *  name has a token made only of ones (asserted with the rest of the vocabulary). */
 function romanFix(tok: string): string {
-  if (tok.length < 2 || !/^[ilvx|]+$/i.test(tok)) return tok.toUpperCase();
-  return tok.replace(/[l|]/g, "I").toUpperCase();
+  if (tok.length < 2 || !/^[ilvx|1]+$/i.test(tok)) return tok.toUpperCase();
+  return tok.replace(/[l|1]/g, "I").toUpperCase();
 }
 
 /** 🔴 WINDOWS OCR READS THE GAME'S AMPERSAND AS A LOWERCASE `e`.
@@ -244,20 +254,87 @@ export function barSearchBox(line: OcrLine, frameW: number, frameH: number, next
 // ── Reading the page ──────────────────────────────────────────────────────────
 
 /** The faction heading is the largest text on the page, by a wide margin: 39-40px against 27px
- *  for the next largest (the search box) on both measured stills. Requiring it to be decisively
- *  larger rather than merely largest is what stops a page we are not looking at — or a frame
- *  caught mid-transition — producing a confident heading out of whatever happened to be tall. */
+ *  for the next largest (the search box) on both measured 4.10 stills. Only the FALLBACK below
+ *  still leans on that margin; see `findHeading` for why 5.0 broke it as the primary rule. */
 const HEADING_MARGIN = 1.25;
 
-function findHeading(lines: OcrLine[]): { line: OcrLine; decisive: boolean } | null {
+/**
+ * Find the faction heading, and the section header that belongs to it.
+ *
+ * 🔴 "THE TALLEST TEXT ON SCREEN" STOPPED BEING THE HEADING ON 5.0. Measured over Sub's eleven
+ * 3440x1440 captures (2026-12-20), three of them failed on it:
+ *   · the Bounty Hunters Guild crest OCRs as a 59px line, "Ci?D", against a 39px heading;
+ *   · the section header's own icon is glued onto it ("I STANDING", 33px), which leaves a 39px
+ *     heading short of a decisive margin;
+ *   · a left-list icon on the Battaglia page OCRs as "O) 'keto" at 33px against a 40px heading.
+ * The crest and the icons are drawn, not set in type, so OCR gives them whatever height it likes.
+ *
+ * 🔑 SO THE HEADING IS FOUND BY STRUCTURE, NOT SIZE: it is the tallest line that has a SECTION
+ * HEADER (a scope display name we ship) beneath it, sharing its left edge and set smaller. That is
+ * how the page is laid out on all eleven captures (left edges within 24px), and it is vocabulary
+ * plus geometry rather than a pixel guess: a crest off to the left, or a list entry 600px away,
+ * has no section header lined up under it. A section header is never itself taken as a heading,
+ * so a page showing two sections cannot read its second one as the first one's faction.
+ *
+ * When no line has a section under it, the old size rule runs as a FALLBACK, so the refusals the
+ * capture loop reports (`no-section` for a faction we know, `heading-not-decisive`) still come out
+ * the way they did — they are how a page we could not finish reading gets named.
+ */
+function findHeading(
+  lines: OcrLine[],
+  isSection: (l: OcrLine) => boolean,
+): { line: OcrLine; section: OcrLine | null; decisive: boolean } | null {
   const sorted = [...lines].filter((l) => l.text.trim().length >= 3).sort((a, b) => b.h - a.h);
   if (!sorted.length) return null;
+  const sections = lines.filter(isSection).sort((a, b) => a.y - b.y);
+  const anchored = sorted
+    .filter((cand) => !isSection(cand))
+    .map((cand) => ({
+      line: cand,
+      section: sections.find((s) =>
+        s.y > cand.y + cand.h * 0.5
+        && Math.abs(s.x - cand.x) <= s.h * 1.5
+        && cand.h > s.h),
+    }))
+    .filter((a): a is { line: OcrLine; section: OcrLine } => !!a.section);
+  if (anchored.length) {
+    // Two headings of a size, each with a section under it, is not a page we can attribute
+    // (a frame caught between two factions): refused, exactly as the size rule refused it.
+    const a = anchored[0];
+    const rival = anchored.find((o) => o !== a && Math.abs(o.line.y - a.line.y) > a.line.h * 0.8);
+    return { line: a.line, section: a.section, decisive: !rival || a.line.h >= rival.line.h * HEADING_MARGIN };
+  }
   const top = sorted[0];
   // The runner-up must be meaningfully smaller. Lines that are part of the SAME heading (a
   // wrapped faction name) sit at the same height, so compare against the tallest line that is
   // not on the heading's own row.
   const other = sorted.find((l) => l !== top && Math.abs(l.y - top.y) > top.h * 0.8);
-  return { line: top, decisive: !other || top.h >= other.h * HEADING_MARGIN };
+  return { line: top, section: null, decisive: !other || top.h >= other.h * HEADING_MARGIN };
+}
+
+/**
+ * The section-header key a line names, or null.
+ *
+ * 🔴 5.0 DRAWS AN ICON IN FRONT OF THE SECTION HEADER, AND OCR SOMETIMES READS IT AS A LETTER.
+ * Measured: "I STANDING" (Headhunters, scrolled) and "I @REPSCOPE-SHIPCOMBAT-HEADHUNTERS-NAME"
+ * (Headhunters, top); on other pages the same icon came back as a backslash, which the punctuation
+ * strip already removes. So a single-character first token is also tried without it. Safe because
+ * the vocabulary is closed: no shipped display name starts with a one-character word (asserted).
+ *
+ * ⚠️ That second capture is not an OCR fault. The game itself shows the UNRESOLVED localization key
+ * as the Headhunters ship-combat section title, and our dataset carries the same unresolved key as
+ * that scope's display name (`RepScope_ShipCombat_HeadHunters_Name`), so the two normalise to the
+ * same words and the join holds. If CIG localizes it, the dataset extract picks the new string up.
+ */
+function sectionKey(text: string, byDisplay: Map<string, string[]>): string | null {
+  const n = normRep(text);
+  if (byDisplay.has(n)) return n;
+  const toks = n.split(" ");
+  if (toks.length > 1 && toks[0].length === 1) {
+    const rest = toks.slice(1).join(" ");
+    if (byDisplay.has(rest)) return rest;
+  }
+  return null;
 }
 
 /** Group OCR lines into card labels: runs of vertically consecutive lines sharing a left edge.
@@ -339,7 +416,19 @@ export function readRepPage(
   giverScopes?: Record<string, string[]>,
 ): RepLayoutResult {
   const tried: { scope: string; matched: number; of: number }[] = [];
-  const head = findHeading(ocr.lines);
+
+  // The section header names a scope we ship. Vocabulary, not geometry — and built first, because
+  // finding the heading now depends on it (see `findHeading`).
+  const byDisplay = new Map<string, string[]>();
+  for (const [key, s] of Object.entries(scopes)) {
+    if (!s.displayName) continue;
+    const k = normRep(s.displayName);
+    if (!k) continue;
+    const arr = byDisplay.get(k);
+    if (arr) arr.push(key); else byDisplay.set(k, [key]);
+  }
+
+  const head = findHeading(ocr.lines, (l) => sectionKey(l.text, byDisplay) !== null);
   if (!head) return { layout: null, refusal: "no-heading", tried };
   if (!head.decisive) return { layout: null, refusal: "heading-not-decisive", tried };
 
@@ -367,23 +456,14 @@ export function readRepPage(
     .filter((l) => l.y > head.line.y + head.line.h * 0.5 && l.x > head.line.x - head.line.h)
     .sort((a, b) => a.y - b.y || a.x - b.x);
 
-  // The section header names a scope we ship. Vocabulary, not geometry.
-  const byDisplay = new Map<string, string[]>();
-  for (const [key, s] of Object.entries(scopes)) {
-    if (!s.displayName) continue;
-    const k = normRep(s.displayName);
-    if (!k) continue;
-    const arr = byDisplay.get(k);
-    if (arr) arr.push(key); else byDisplay.set(k, [key]);
-  }
-  const sectionLine = below.find((l) => byDisplay.has(normRep(l.text)));
+  const sectionLine = head.section;
   if (!sectionLine) return { layout: null, refusal: "no-section", tried, factionRaw, giver };
   const sectionRaw = sectionLine.text.trim();
 
   // The standing word is whatever sits between the heading and the section header on the
-  // heading's own left edge. Diagnostics only — it is the FactionReputation standing, a
-  // different scope from the one this section is about, and conflating them is the two-
-  // standings-at-once bug the widget already had once.
+  // heading's own left edge. Diagnostics only — it is not a rank on any ladder (see
+  // `RepLayout.standingRaw`), and conflating it with one is the two-standings-at-once bug the
+  // widget already had once.
   const standing = below.find(
     (l) => l.y < sectionLine.y && Math.abs(l.x - head.line.x) <= head.line.h * 0.6,
   );
@@ -394,7 +474,7 @@ export function readRepPage(
   let best: { key: string; cards: RepCardBox[] } | null = null;
   let bestMatched = -1;
   let bestTied = false;
-  for (const key of byDisplay.get(normRep(sectionRaw))!) {
+  for (const key of byDisplay.get(sectionKey(sectionRaw, byDisplay)!)!) {
     if (giverScopeSet && !giverScopeSet.has(key)) continue;   // this giver never awards it
     const ranks = [...scopes[key].ranks].sort((a, b) => a.minRep - b.minRep);
     const found = locateLadder(ranks, cardLines, ocr);
@@ -418,12 +498,25 @@ export function readRepPage(
   // decided by the BARS, not here: `repRankFromBars` refuses unless the green run ends on a
   // visible grey card (and starts inside the window, or at its bottom edge). Every card index is
   // assigned by matching its NAME against the ladder, never by its position on screen, so a
-  // window does not shift anyone's index. What has to be refused here is a window with a HOLE
-  // in it (a card OCR missed mid-run says the read is not trustworthy) and a window too small to
-  // have picked a ladder on more than one name.
-  const isWindow = best.cards.length >= 2
-    && best.cards.every((c, i) => i === 0 || c.rank === best!.cards[i - 1].rank + 1);
-  if (!isWindow) return { layout: null, refusal: "cards-incomplete", tried, factionRaw, sectionRaw, giver };
+  // window does not shift anyone's index.
+  //
+  // 🔑 A HOLE IS NOT A REASON TO REFUSE — THE LONGEST UNBROKEN RUN IS READ AS THE WINDOW. This
+  // used to refuse any page where OCR missed a card mid-ladder. On 5.0 that refused a page Sub was
+  // looking at: on the scrolled Headhunters capture OCR dropped the "JR." off Jr. Contractor
+  // (2026-12-20). Reading ranks 2-6 as the window is the same as if ranks 0-1 had been scrolled
+  // off, and that case is already safe: the bars decide, and they refuse whenever the rank could
+  // lie outside what is read. What is still refused is a window of one card (too little to have
+  // picked a ladder on) and two equally long runs (nothing says which one to read).
+  const runs: RepCardBox[][] = [];
+  for (const c of best.cards) {
+    const run = runs[runs.length - 1];
+    if (run && c.rank === run[run.length - 1].rank + 1) run.push(c); else runs.push([c]);
+  }
+  const longest = Math.max(...runs.map((r) => r.length));
+  const window = runs.filter((r) => r.length === longest);
+  if (longest < 2 || window.length !== 1) {
+    return { layout: null, refusal: "cards-incomplete", tried, factionRaw, sectionRaw, giver };
+  }
 
   return {
     layout: {
@@ -432,11 +525,60 @@ export function readRepPage(
       sectionRaw,
       scope: best.key,
       giver,
-      cards: best.cards,
+      cards: window[0],
     },
     refusal: null,
     tried,
   };
+}
+
+/**
+ * Place a card whose trailing NUMERAL OCR dropped, by elimination.
+ *
+ * 🔴 MEASURED ON TWO OF SUB'S ELEVEN 5.0 CAPTURES (2026-12-20), and both times it was the card that
+ * mattered: Battaglia's "Prestige 1" came back as "PRESTIGE" (and that was the rank he held), and
+ * Headhunters' "Rank IV" as "RANK". A lone short token at the end of a line is what Windows OCR
+ * loses. Without this the current rank sits in a hole and the page is refused.
+ *
+ * 🔑 IT IS ELIMINATION, NOT FUZZY MATCHING, and every condition is there to keep it that way:
+ *   · the rank's name must end in a numeral (digits or roman), the only thing seen dropped;
+ *   · every OTHER rank sharing that stem must already be placed exactly, so exactly one is missing;
+ *   · exactly one unused line must read as the bare stem;
+ *   · that line must sit between its placed neighbours in reading order (row, then left to right).
+ * Any doubt leaves the card unplaced, which is the hole the window rule already handles safely.
+ */
+function recoverDroppedNumeral(
+  ranks: { minRep: number; name: string }[],
+  cardLines: OcrLine[],
+  used: Set<OcrLine>,
+  hits: { rank: number; name: string; first: OcrLine; label: Rect }[],
+): void {
+  const placed = new Set(hits.map((h) => h.rank));
+  const split = (name: string) => {
+    const toks = normRep(name).split(" ");
+    const last = toks[toks.length - 1];
+    return toks.length > 1 && /^([IVX]+|\d+)$/.test(last) ? toks.slice(0, -1).join(" ") : null;
+  };
+  // a reads before b: on an earlier row, or on the same row and further left.
+  const before = (a: OcrLine, b: OcrLine) =>
+    b.y - a.y > a.h * 1.5 || (Math.abs(b.y - a.y) <= a.h * 1.5 && a.x < b.x);
+  for (let r = 0; r < ranks.length; r++) {
+    if (placed.has(r)) continue;
+    const stem = split(ranks[r].name);
+    if (!stem) continue;
+    const missing = ranks.filter((k, i) => split(k.name) === stem && !placed.has(i));
+    if (missing.length !== 1) continue;
+    const cands = cardLines.filter((l) => !used.has(l) && normRep(l.text) === stem);
+    if (cands.length !== 1) continue;
+    const line = cands[0];
+    const prev = hits.filter((h) => h.rank < r).sort((a, b) => b.rank - a.rank)[0];
+    const next = hits.filter((h) => h.rank > r).sort((a, b) => a.rank - b.rank)[0];
+    if (prev && !before(prev.first, line)) continue;
+    if (next && !before(line, next.first)) continue;
+    used.add(line);
+    hits.push({ rank: r, name: ranks[r].name, first: line, label: { x: line.x, y: line.y, w: line.w, h: line.h } });
+  }
+  hits.sort((a, b) => a.rank - b.rank);
 }
 
 /** Find each of a ladder's ranks among the card lines, in ladder order. A rank may wrap over up
@@ -469,6 +611,8 @@ function locateLadder(
     }
     if (hit) hits.push({ rank: r, name: ranks[r].name, ...hit });
   }
+
+  recoverDroppedNumeral(ranks, cardLines, used, hits);
 
   // Clamp each bar box against the next card to the RIGHT on the same row, so one card's box
   // can never reach into its neighbour's bar. Derived from the cards we found rather than from

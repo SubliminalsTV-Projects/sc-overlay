@@ -106,6 +106,7 @@
     "control:orisonfix": "node tools/control-orisonfix.mjs",
     "control:repname": "node tools/control-repname.mjs",
     "control:repwindow": "node tools/control-repwindow.mjs",
+    "control:rep50": "node tools/control-rep50.mjs",
     "control:ageband": "node tools/control-ageband.mjs",
     "control:suiteflakes": "node tools/control-suiteflakes.mjs",
     "control:jauditui": "node tools/control-jauditui.mjs",

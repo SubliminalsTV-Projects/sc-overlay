@@ -5,17 +5,30 @@
 // can never measure differently.
 //
 //   electron.exe tools/rep-bars-read.cjs <image> <cards.json>
+//   electron.exe tools/rep-bars-read.cjs --batch <jobs.json>     jobs = [{ image, cards }, ...]
+//
+// The batch form is what `test:reppage` uses: one Electron start for every fixture still rather
+// than one each. It prints `REPBARS-BATCH [<bars>, ...]`, in job order.
 const { app, nativeImage } = require("electron");
 const fs = require("node:fs");
 const { readBars, pixelsOf } = require("../electron/rep-bars.cjs");
 
+function read(image, cards) {
+  const img = nativeImage.createFromPath(image);
+  const { width } = img.getSize();
+  if (!width) throw new Error("could not decode " + image);
+  return readBars(pixelsOf(img), cards, width);
+}
+
 app.on("ready", () => {
   try {
-    const img = nativeImage.createFromPath(process.argv[2]);
-    const cards = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
-    const { width } = img.getSize();
-    if (!width) throw new Error("could not decode " + process.argv[2]);
-    console.log("REPBARS " + JSON.stringify(readBars(pixelsOf(img), cards, width)));
+    if (process.argv[2] === "--batch") {
+      const jobs = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+      console.log("REPBARS-BATCH " + JSON.stringify(jobs.map((j) => read(j.image, j.cards))));
+    } else {
+      const cards = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+      console.log("REPBARS " + JSON.stringify(read(process.argv[2], cards)));
+    }
   } catch (e) {
     console.log("REPBARS-ERROR " + JSON.stringify(String((e && e.message) || e)));
   }

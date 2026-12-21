@@ -89,7 +89,7 @@ const CONTROLS = [
     from: '  return toks.map((t, i) => (t === "E" && i > 0 && i < toks.length - 1 ? "AND" : t));',
     to: "  return toks;   // CONTROL: ampersand repair removed",
     reddens: ["the ampersand misread normalises to the same thing as a real ampersand",
-              "shot3: the Wikelo page reads at all"],
+              "wikelo: the page reads at all"],
     // Sourced from the shipped files, not from normRep, so it vouches the vocabulary is really
     // closed whether or not the repair exists.
     staysGreen: ["no shipped name has a standalone E the ampersand repair could corrupt"],
@@ -102,10 +102,10 @@ const CONTROLS = [
     file: "src/rep-page.ts",
     from: '  "WIKELO EMPORIUM": "Wikelo",',
     to: "  // CONTROL: alias removed",
-    reddens: ["shot3: the heading is aliased to the dataset giver rep is stored under"],
+    reddens: ["wikelo: the heading is aliased to the dataset giver rep is stored under"],
     // The page still READS without the alias — it just cannot be attributed. That asymmetry is
     // the whole reason both fixes were needed, so assert the reading half survives.
-    staysGreen: ["shot3: the Wikelo page reads at all"],
+    staysGreen: ["wikelo: the page reads at all"],
   },
   {
     // The reason Wikelo was SILENT rather than merely broken: `no-section` was never forwarded,
@@ -119,7 +119,7 @@ const CONTROLS = [
     // Must stay green, or the control has just made the rule report NOTHING rather than testing
     // the clause — and "quiet on an unknown heading" would then pass for the wrong reason.
     staysGreen: ["...and stays quiet on a no-section frame whose heading is nobody we know",
-                 "a scrolled ladder is reported to the player"],
+                 "an unreadable ladder is reported to the player"],
   },
 ];
 

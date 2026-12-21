@@ -99,7 +99,18 @@ function readBar(px, box, frameW) {
  *  `repRankFromBars`, with the diagnostic string carried alongside. */
 function readBars(px, cards, frameW) {
   return cards.map((c) => {
-    const r = readBar(px, c.bar, frameW);
+    let r = readBar(px, c.bar, frameW);
+    // 🔴 OCR CAN PLACE A LABEL TOO HIGH, AND THEN ITS BAR SITS JUST BELOW THE BOX. Measured on
+    // Sub's tilted 5.0 Wikelo capture (2026-12-20): the "Very Best Customer" text was reported
+    // ~10px above where it is drawn (its neighbours, level with it on screen, were not), so the bar
+    // ran 3px under the box and the whole page refused `bars-unreadable`. Only when nothing was
+    // found, look again with the box moved down a fifth of its height. A read that already works
+    // is never touched, and a found bar must still pass the same green test.
+    if (!r.found) {
+      const dy = Math.round(c.bar.h * 0.2);
+      const again = readBar(px, { ...c.bar, y: c.bar.y + dy }, frameW);
+      if (again.found) r = { ...again, why: `${again.why} (box moved down ${dy}px)` };
+    }
     return { rank: c.rank, found: r.found, reached: r.reached, fill: r.fill, why: r.why };
   });
 }

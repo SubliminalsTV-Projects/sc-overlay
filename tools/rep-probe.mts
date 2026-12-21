@@ -13,7 +13,7 @@ import { writeFileSync, readFileSync, existsSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { ocrImage, stopOcrWorker } from "../src/screen-read.js";
-import { readRepPage, repRankFromBars, repFloorForRank, type RepScopes, type RepBarRead } from "../src/rep-page.js";
+import { readRepPage, repRankFromBars, repFloorForRank, normRep, type RepScopes, type RepBarRead } from "../src/rep-page.js";
 
 const images = process.argv.slice(2);
 if (!images.length) {
@@ -26,18 +26,26 @@ const scopes: RepScopes = JSON.parse(readFileSync("data/rep-scopes.json", "utf8"
 /** giver -> the scope keys that giver's missions award, straight off the shipped dataset. This
  *  is the third join, and the only thing that separates the ladders that are character-identical
  *  (Courier vs Courier_TransportGuild, Security vs Security_MercenaryGuild, the four Mercenary
- *  scopes). The app builds the same map from the same file. */
+ *  scopes).
+ *
+ *  🔴 IT MUST GROUP BY `normRep` THE WAY THE APP DOES (`MissionTracker.giverScopes`), first dataset
+ *  spelling wins. It used to key by the raw spelling, so the probe reported Citizens For
+ *  Prosperity as "(no dataset giver)": the dataset spells it two ways, the heading matched both,
+ *  and the reader keeps a giver only when exactly one key matches. The app had already been fixed;
+ *  the probe was quietly measuring a different join from the one it claims to drive. */
 function giverScopes(): Record<string, string[]> {
   const path = ["data/blueprints.latest.json"].find((p) => existsSync(p));
   if (!path) return {};
   const d = JSON.parse(readFileSync(path, "utf8"));
-  const out: Record<string, Set<string>> = {};
+  const out = new Map<string, { giver: string; scopes: Set<string> }>();
   for (const m of Object.values<any>(d.missions ?? d)) {
     if (!m?.giver) continue;
-    const set = (out[m.giver] ??= new Set());
-    for (const r of m.reputationGained ?? []) if (r?.scope && scopes[r.scope]) set.add(r.scope);
+    const key = normRep(m.giver);
+    let e = out.get(key);
+    if (!e) out.set(key, (e = { giver: m.giver, scopes: new Set<string>() }));
+    for (const r of m.reputationGained ?? []) if (r?.scope && scopes[r.scope]) e.scopes.add(r.scope);
   }
-  return Object.fromEntries(Object.entries(out).map(([g, s]) => [g, [...s]]));
+  return Object.fromEntries([...out.values()].map((e) => [e.giver, [...e.scopes]]));
 }
 
 const ELECTRON = "node_modules/electron/dist/electron.exe";
