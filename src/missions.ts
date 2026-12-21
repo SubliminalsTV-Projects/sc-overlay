@@ -3263,8 +3263,7 @@ export class MissionTracker extends EventEmitter {
    * spend itself having credited nothing. The next start tries again.
    */
   resetRepForEra(paths: string[]): { reset: boolean; cleared: number; rebuilt: number } {
-    if (this.repEra != null && inRepEra(this.repEra)) return { reset: false, cleared: 0, rebuilt: 0 };
-    if (!this.dataset) return { reset: false, cleared: 0, rebuilt: 0 };
+    if (!this.repEraResetDue()) return { reset: false, cleared: 0, rebuilt: 0 };
     const cleared = this.repWitnessed.size + this.repScanned.size;
     this.repWitnessed.clear();
     this.repAccruedMissionIds.clear();
@@ -3309,6 +3308,14 @@ export class MissionTracker extends EventEmitter {
       }
     }
     return this.guildGenerators![generatorClass] ?? null;
+  }
+
+  /** Whether resetRepForEra would do anything. The caller checks this BEFORE gathering log paths:
+   *  that scan walks the log folder's siblings, and on every start after the first it is wasted
+   *  work on the startup path (in the sidecar test it blocked startup past the first data check). */
+  repEraResetDue(): boolean {
+    if (this.repEra != null && inRepEra(this.repEra)) return false;
+    return !!this.dataset;
   }
 
   /** The player read the 5.0 rep-reset notice. */

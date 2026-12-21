@@ -98,6 +98,7 @@ const saved = (stateDir: string): Record<string, unknown> =>
     const t = tracker(root);
     check("before: the 4.10 total is loaded", sum(t, "Bounty Hunters Guild"), 25000);
     check("before: no notice yet", t.view().repResetNotice, false);
+    check("before: the server's gate says a reset is due", t.repEraResetDue(), true);
 
     const r = t.resetRepForEra(paths);
     check("an old profile IS reset", r.reset, true);
@@ -116,6 +117,8 @@ const saved = (stateDir: string): Record<string, unknown> =>
     const again = t.resetRepForEra(paths);
     check("a second call in the same process does nothing", again.reset, false);
     check("...and leaves the 5.0 rep alone", sum(t), AWARD);
+    // The server checks this before scanning log folders; a true here means every start scans.
+    check("after the reset the gate says nothing is due (no folder scan on later starts)", t.repEraResetDue(), false);
 
     const t2 = tracker(root);
     check("after a restart: still the 5.0 rep", sum(t2), AWARD);
@@ -137,6 +140,7 @@ const saved = (stateDir: string): Record<string, unknown> =>
   try {
     const paths = logsDir(root);
     const t = tracker(root);
+    check("a fresh install: the gate says nothing is due, so startup never scans log folders", t.repEraResetDue(), false);
     const r = t.resetRepForEra(paths);
     check("a fresh install is NOT reset", r.reset, false);
     check("...and shows no notice", t.view().repResetNotice, false);

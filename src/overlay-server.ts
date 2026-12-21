@@ -5310,7 +5310,9 @@ server.listen(PORT, async () => {
   // the 5.0 logs on disk. Before the seed, so the seed's own credits land on the cleared totals.
   // A no-op on every start after the first (see resetRepForEra).
   try {
-    const r = tracker.resetRepForEra(collectLogPaths(config.logPath));
+    // Gate first: collectLogPaths scans folders, so only pay for it when a reset is really due.
+    const r = tracker.repEraResetDue() ? tracker.resetRepForEra(collectLogPaths(config.logPath))
+      : { reset: false, cleared: 0, rebuilt: 0 };
     if (r.reset) console.log(`[rep] 5.0 era reset: cleared ${r.cleared} giver record(s), rebuilt ${r.rebuilt} completion(s) from 5.0 logs`);
   } catch (e) {
     console.log(`[rep] 5.0 era reset failed, will retry next start: ${(e as Error).message}`);
