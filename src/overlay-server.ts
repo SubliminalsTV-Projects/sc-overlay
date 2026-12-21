@@ -2787,6 +2787,15 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     return;
   }
 
+  // The player dismissed the one-time "reputation was reset for 5.0" notice. POST, so it sits
+  // behind the same loopback + Origin gate as every other mutating route.
+  if (url === "/api/rep/reset-notice" && req.method === "POST") {
+    tracker.dismissRepResetNotice();
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+
   // Re-scan the current log + all rotated logbackups for received-blueprint receipts
   // and fold them into the collected set (recovers history + accidental un-ticks).
   if (url === "/api/missions/verify" && req.method === "POST") {
@@ -5296,6 +5305,15 @@ server.listen(PORT, async () => {
   console.log(`blueprints      →  http://localhost:${PORT}/missions.html`);
   console.log(`config page     →  http://localhost:${PORT}/config.html`);
   tracker.loadDataset();
+  // 5.0 rescaled every rep ladder: clear rep stored before it, once, and rebuild this era's from
+  // the 5.0 logs on disk. Before the seed, so the seed's own credits land on the cleared totals.
+  // A no-op on every start after the first (see resetRepForEra).
+  try {
+    const r = tracker.resetRepForEra(collectLogPaths(config.logPath));
+    if (r.reset) console.log(`[rep] 5.0 era reset: cleared ${r.cleared} giver record(s), rebuilt ${r.rebuilt} completion(s) from 5.0 logs`);
+  } catch (e) {
+    console.log(`[rep] 5.0 era reset failed, will retry next start: ${(e as Error).message}`);
+  }
   seedTrackerFromLog();
   // Push the existing collection + tracked mission once the log has been seeded.
   syncFull();

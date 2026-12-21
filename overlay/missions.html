@@ -993,6 +993,17 @@
      separate document and cannot use this sheet anyway. The panel now shows the mission report
      plus one .rewnote line.) */
 
+  /* The one-time 5.0 rep-reset notice. Inside the panel, so the shell's hit-test already covers it. */
+  #repReset { display: flex; gap: 10px; align-items: flex-start; margin: 6px 12px; padding: 8px 10px;
+    border: 1px solid var(--divider); border-left: 2px solid var(--gold); background: rgba(var(--accent-rgb), 0.06);
+    font-family: var(--sans); font-size: 11.5px; line-height: 1.4; color: var(--cyan-text); position: relative; z-index: 2; }
+  #repReset[hidden] { display: none; }
+  #repReset b { display: block; color: var(--gold); font-weight: 600; margin-bottom: 3px; }
+  #repReset .rr-text { flex: 1; min-width: 0; }
+  #repReset button { flex: none; white-space: nowrap; font: inherit; font-weight: 600; color: var(--cyan);
+    background: transparent; border: 1px solid var(--cyan-dim); padding: 3px 9px; cursor: pointer; }
+  #repReset button:hover { color: var(--cyan-bright); border-color: var(--cyan); }
+
   .msg { padding: 28px 18px; text-align: center; color: var(--cyan-dim); font-size: 13px; position: relative; z-index: 2; }
   .msg b { color: var(--cyan); display: block; font-weight: 600; font-size: 13px; text-transform: uppercase;
     letter-spacing: 0.1em; margin-bottom: 5px; }
@@ -1868,6 +1879,19 @@
       </div>
     </div>
     <div class="catbar" id="catbar"></div>
+    <!-- One-time notice: 5.0 rescaled every rep ladder, so rep stored before it was cleared (see
+         resetRepForEra). Plain words, one button; drawn only inside the app (see renderRepReset). -->
+    <div id="repReset" hidden>
+      <div class="rr-text">
+        <b>Reputation reset for 5.0</b>
+        Star Citizen 5.0 changed every reputation ladder, so the rep this app recorded before 5.0
+        no longer matched your ranks and has been cleared. It fills back in two ways. Missions you
+        complete from now on add to an estimate, which is a minimum: never more than you really
+        have. For your exact standing, turn on "Sync my reputation from the in-game REP page" in
+        Settings, then open the REP page in game.
+      </div>
+      <button type="button" id="repResetOk">Got it</button>
+    </div>
     <div class="pool" id="pool"></div>
     <div id="msg"></div>
     <div id="ocrBar"><span class="ocr-dot"></span><span class="ocr-txt" id="ocrBarText"></span></div>

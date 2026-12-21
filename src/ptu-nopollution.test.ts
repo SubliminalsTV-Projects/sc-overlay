@@ -41,7 +41,8 @@ function check(name: string, ok: boolean, detail = ""): void {
 const note = (s: string) => console.log(`  note ${s}`);
 
 // --- the fixture: a real contract and one of its real pool blueprints, from the shipped data ---
-const CL = "13165946";
+// 5.0 LIVE: rep only counts on REP_ERA+ sessions, so the LIVE half must be a 5.0 session.
+const CL = "13468618";
 const ds = JSON.parse(readFileSync(join(ROOT, "data", `blueprints.${CL}.json`), "utf8"));
 const MISSION_KEY = "Battaglia_CreateUplink";
 const mission = ds.missions[MISSION_KEY];
@@ -118,7 +119,7 @@ async function runScenario(env: "PTU" | "PUB", port: number): Promise<Result> {
 
   // The session as the game writes it: header first, then a contract accepted.
   writeFileSync(logPath,
-    `<${stamp(-60)}> ProductVersion: 4.10.190.27847 Changelist: ${CL}\n` +
+    `<${stamp(-60)}> ProductVersion: 5.0.0.13468618 Changelist: ${CL}\n` +
     `<${stamp(-60)}>    [Cmdline* ] --envtag='${env}'\n` +
     notif(stamp(-50), `Contract Accepted:  ${TITLE}: `, 40, MID));
 

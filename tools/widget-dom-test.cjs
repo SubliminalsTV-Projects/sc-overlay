@@ -112,6 +112,7 @@ const SUITE_TAGS = {
   "split fade: panel vs text": ["canvas"],
   "per-widget hotkey row": ["canvas"],
   "test-environment badge": ["shell"],
+  "5.0 rep-reset notice": ["blueprint"],
   "nothing animates at rest": ["shell", "blueprint"],
   "mission info from community data": ["blueprint"],
   "unrecognized blueprint names": ["blueprint"],
@@ -5614,6 +5615,51 @@ const ENVBADGE = `(async () => {
   return out;
 })()`;
 
+// -- Suite: the one-time 5.0 rep-reset notice -----------------------------------
+// 5.0 rescaled every rep ladder, so rep stored before it is cleared once on upgrade and the player
+// is told (resetRepForEra in src/missions.ts). This guards what they see: shown only in the app,
+// says how rep fills back in, and one click puts it away for good.
+const REPRESET = `(async () => {
+  ${PRELUDE}
+  const box = document.getElementById("repReset");
+  const btn = document.getElementById("repResetOk");
+  ok("the tracker has the rep-reset notice", !!box);
+  ok("...with a Got it button", !!btn);
+  if (!box || !btn) return out;
+  ok("...inside the panel, so the shell's hit-test covers the button", !!box.closest("#panel"));
+  // Measure what the player sees, not the attribute (see the env-badge suite for why).
+  const visible = (n) => getComputedStyle(n).display !== "none" && n.getBoundingClientRect().width > 0;
+  const has = (sub) => String(box.textContent || "").toLowerCase().indexOf(sub) >= 0;
+  const hadApi = window.overlayApi;
+  window.overlayApi = Object.assign({}, window.overlayApi);
+  const posts = [];
+  const realFetch = window.fetch;
+  window.fetch = (url, opts) => { posts.push([String(url), opts && opts.method]); return Promise.resolve(new Response("{}")); };
+  try {
+    renderRepReset({ repResetNotice: false });
+    ok("no notice when the view says none", !visible(box));
+    renderRepReset({});
+    ok("an older sidecar (no field) shows nothing", !visible(box));
+    renderRepReset({ repResetNotice: true });
+    ok("the notice shows in the app", visible(box), getComputedStyle(box).display);
+    ok("...says rep was reset for 5.0", has("reset") && has("5.0"), box.textContent.slice(0, 80));
+    ok("...says completed missions refill an estimate that is a minimum", has("estimate") && has("minimum"));
+    ok("...and names the exact way back: the REP page sync", has("rep page"));
+    btn.click();
+    ok("Got it hides it at once", !visible(box));
+    ok("...and tells the sidecar, by POST", posts.some((p) => p[0].indexOf("/api/rep/reset-notice") >= 0 && p[1] === "POST"),
+       JSON.stringify(posts));
+    delete window.overlayApi;
+    renderRepReset({ repResetNotice: true });
+    ok("outside the app (OBS source, browser tab) it never shows", !visible(box));
+  } finally {
+    window.fetch = realFetch;
+    if (hadApi) window.overlayApi = hadApi; else delete window.overlayApi;
+    renderRepReset({ repResetNotice: false });
+  }
+  return out;
+})()`;
+
 // ── Suite: nothing animates at rest ────────────────────────────────────────────
 // 🔴 An infinite CSS animation on an always-on-top TRANSPARENT window makes the desktop
 // compositor redraw the overlay — and the game under it — every single frame, forever,
@@ -9804,6 +9850,7 @@ app.whenReady().then(async () => {
     fails += await run("per-widget hotkey row", HOTKEYROW,
       path.join(__dirname, "widget-dom-stub-preload.cjs"));
     fails += await run("test-environment badge", ENVBADGE, null);
+    fails += await run("5.0 rep-reset notice", REPRESET, null);
     fails += await run("nothing animates at rest", IDLEPAINT, null);
     fails += await run("mission info from community data", MISSIONINFO, null);
     fails += await run("unrecognized blueprint names", UNRECOGNIZED, null);

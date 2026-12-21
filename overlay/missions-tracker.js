@@ -616,6 +616,7 @@
     if (v.build && v.patch && !v.patch.includes(v.build)) patchTxt += " · build " + v.build;
     $("patch").textContent = patchTxt;
     renderEnvBadge(v);
+    renderRepReset(v);
     $("appVer").innerHTML = "SC Overlay" + (v.appVersion ? " v" + escapeHtml(v.appVersion) : "") + ' <span class="fv-beta">BETA</span>';
     $("collected").textContent = v.collectedTotal ?? 0;
     // The report is the ONLY completion summary now — the old in-panel `.cc` card (duration +
@@ -831,6 +832,22 @@
     const n = v.ptuUnlockCount || 0;
     line.textContent = "· " + tag + " — " + (n ? n + " unlock" + (n === 1 ? "" : "s") + " kept on this PC only" : "unlocks kept on this PC only");
     line.hidden = false;
+  }
+
+  // The one-time "reputation reset for 5.0" notice (see resetRepForEra in src/missions.ts). Drawn
+  // only inside the app: an OBS browser source or a plain tab has no overlayApi, and a notice
+  // nobody there can usefully act on would sit on stream until it was dismissed in the app.
+  function renderRepReset(v) {
+    const box = $("repReset");
+    if (!box) return;                            // older markup — never throw over chrome
+    box.hidden = !(v.repResetNotice && window.overlayApi);
+  }
+  {
+    const ok = $("repResetOk");
+    if (ok) ok.addEventListener("click", () => {
+      $("repReset").hidden = true;               // at once; the sidecar's broadcast confirms it
+      fetch("/api/rep/reset-notice", { method: "POST" }).catch(() => { /* next view re-shows it */ });
+    });
   }
 
   function escapeHtml(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}

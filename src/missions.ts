@@ -776,6 +776,8 @@ export interface TrackedView {
    * they drift.
    */
   envIsLive: boolean;
+  /** Show the one-time "reputation was reset for 5.0" notice. See resetRepForEra. */
+  repResetNotice: boolean;
   /** Blueprints received on the test server being read right now, kept on this PC only (never
    *  synced, never in the real collection). 0 on LIVE. See `ptuUnlocks`. */
   ptuUnlockCount: number;
@@ -988,6 +990,12 @@ interface Persisted {
   /** giver -> the last REP-page scan. Purely additive: an older state file simply has none, and
    *  the app behaves exactly as it did before scanning existed. See applyRepScan. */
   repScanned?: Record<string, { scope: string; rank: number; at: number }>;
+  /** The rep era (REP_ERA) the three rep fields above were recorded in. ABSENT in every state file
+   *  written before 5.0's ladder rescale, and that absence is the upgrade signal: resetRepForEra
+   *  clears the old rep once and writes this, so it can never run twice. */
+  repEra?: string;
+  /** True while the player has not yet dismissed the one-time "rep was reset for 5.0" notice. */
+  repResetNotice?: boolean;
   /** normalized mission TITLE -> how many times it's been completed. The log never reports a
    *  mission's guaranteed physical rewards (ships, armour sets), but it DOES report the
    *  completion — so a completed count is the only honest "you actually received this" signal.
@@ -1220,11 +1228,34 @@ function* readLines(path: string): Generator<string> {
   } finally { closeSync(fd); }
 }
 
-export function familyAtLeast48(family: string | null): boolean {
-  if (!family) return false;
-  const [maj, min] = family.split(".").map(Number);
-  if (!Number.isFinite(maj) || !Number.isFinite(min)) return false;
-  return maj > 4 || (maj === 4 && min >= 8);
+/** The reputation ERA this build counts rep in. 🔴 5.0 RESCALED EVERY REP LADDER (Bounty Hunters
+ *  Guild's top rank went 480,000 → 128,550; Hauling Member 5,250 → 950), so a total summed from
+ *  4.10's awards reads as a far higher rank on 5.0's ladder. Rep is therefore only counted from
+ *  logs of this family onward, and rep stored before it is cleared ONCE on upgrade — see
+ *  resetRepForEra (Sub, 2026-12-20). It replaces the old 4.8-wipe window, which 5.0 supersedes.
+ *  Raise it only if CIG rescales the ladders again; raising it re-runs the reset for everyone. */
+export const REP_ERA = "5.0";
+
+/** Does a log of this version family (major.minor from its header) count toward rep? Numeric,
+ *  not string, compare ("5.10" is newer than "5.9"). Unknown reads as NO, conservatively: an
+ *  unheadered log cannot prove it is from this era. */
+export function inRepEra(family: string | null): boolean {
+  if (!family || !/^\d+\.\d+$/.test(family)) return false;
+  return compareFamily(family, REP_ERA) >= 0;
+}
+
+/** A log's header, read for the two things every rep/receipt scan gates on: is it a LIVE (PUB)
+ *  session, and which version family wrote it. One copy, because two copies of a gate drift.
+ *  Null when the file cannot be read. */
+function logHeaderGate(path: string): { live: boolean; family: string | null } | null {
+  const head = readHead(path);
+  if (!head) return null;
+  // Environment tag lives in the header (--envtag='PUB' / Environment: PUB). Anything not PUB is a
+  // test environment. A header with no tag at all reads as live, as it always has.
+  const env = /--envtag=.?([A-Za-z0-9_]+)|Environment:\s*([A-Za-z0-9_]+)/.exec(head);
+  const tag = (env?.[1] || env?.[2] || "").toUpperCase();
+  const famM = /(?:Product|File)Version:\s*(\d+\.\d+)/.exec(head);
+  return { live: !tag || tag === "PUB", family: famM?.[1] ?? null };
 }
 
 /** Which rep scope is a giver's PRIMARY, mobiGlas-facing standing when a mission grants
@@ -1524,6 +1555,11 @@ export class MissionTracker extends EventEmitter {
   /** missionIds already credited to repWitnessed — see accrueForCompletion. Persisted, because
    *  the over-count it prevents is itself persisted. */
   private repAccruedMissionIds = new Set<string>();
+  /** See Persisted.repEra. Defaults to the CURRENT era, so a fresh install (no state file) is never
+   *  "reset"; loadState replaces it with whatever the file says, null when it says nothing. */
+  private repEra: string | null = REP_ERA;
+  /** See Persisted.repResetNotice. */
+  private repResetNotice = false;
   /** giver -> rank index -> the ITEMS that rank's missions hand over. Lazily built per giver
    *  (scanning every mission for each view build would be silly) and dropped on a new dataset. */
   private rankRewards = new Map<string, Map<number, string[]>>();
@@ -2444,7 +2480,8 @@ export class MissionTracker extends EventEmitter {
       return;
     }
     // Real-time completion: fold its rep gain into the giver's witnessed total for the rep bar.
-    // The current session is always the current patch (post-4.8-wipe), so no window check.
+    // The current session is normally the current patch, so the only window check is the
+    // REP_ERA one below, for a header that positively says otherwise.
     //
     // 🔴 GATED ON A PERSISTED PER-MISSION SET, NOT on the guard above. Measured on Sub's real
     // 4.9 logs (2026-08-03): every single completion reaches beginCompletion **three** times —
@@ -2471,7 +2508,9 @@ export class MissionTracker extends EventEmitter {
     // so a PTU completion credits nothing. Gated HERE rather than inside accrueForCompletion,
     // because "Verify from logs" also calls it and must still rebuild from your LIVE logs while
     // the game happens to be on the PTU (that rebuild already skips non-LIVE logs itself).
-    if (this.isLiveEnv) {
+    // 5.0 RESCALE: a session KNOWN to be from before REP_ERA credits nothing either — its awards
+    // are on the old ladder. Unknown (attached mid-session, no header) still credits, as above.
+    if (this.isLiveEnv && (this.detectedFamily == null || inRepEra(this.detectedFamily))) {
       this.accrueForCompletion(
         missionId,
         title ?? info?.title ?? null,
@@ -3071,21 +3110,17 @@ export class MissionTracker extends EventEmitter {
       // Reading each log with readFileSync().split() OOM-killed the sidecar at V8's 4 GB heap
       // limit on Sub's 291-file / 1.2 GB set (see readLines). Reading the header separately also
       // means a wrong-environment log costs one page instead of its whole size.
-      const head = readHead(p);
-      if (!head) continue; // unreadable
-      // Environment tag lives in the header (--envtag='PUB' / Environment: PUB).
+      const gate = logHeaderGate(p);
+      if (!gate) continue; // unreadable
       // Anything not PUB is a test environment — skip it.
-      const env = /--envtag=.?([A-Za-z0-9_]+)|Environment:\s*([A-Za-z0-9_]+)/.exec(head);
-      const tag = (env?.[1] || env?.[2] || "").toUpperCase();
-      if (tag && tag !== "PUB") {
+      if (!gate.live) {
         skipped++;
         continue;
       }
-      // Version family (major.minor) from the header — the 4.8 wipe means only 4.8+
-      // completions count toward the rep bar (blueprints are unaffected, so they still
+      // Version family (major.minor) from the header — 5.0 rescaled the rep ladders, so only
+      // REP_ERA+ completions count toward the rep bar (blueprints are unaffected, so they still
       // count from every PUB log regardless of family).
-      const famM = /(?:Product|File)Version:\s*(\d+\.\d+)/.exec(head);
-      const inWindow = familyAtLeast48(famM?.[1] ?? null);
+      const inWindow = inRepEra(gate.family);
       files++;
       for (const line of readLines(p)) {
         // Cheap prefilter: blueprint receipts, contract completions, awards — plus the
@@ -3161,8 +3196,8 @@ export class MissionTracker extends EventEmitter {
       this.recordMissionComplete(c.missionId, c.title, c.ts, amount);
     }
     // Rebuild the witnessed-rep totals authoritatively from every in-window completion.
-    // Rebuilt (not incremented) so a re-verify can't double-count; only 4.8+ completions
-    // count (the wipe reset earlier rep). Each completion resolves through its own
+    // Rebuilt (not incremented) so a re-verify can't double-count; only REP_ERA+ completions
+    // count (5.0 rescaled the ladders, so earlier awards no longer measure the same thing). Each completion resolves through its own
     // CreateMarker contract key — the exact variant, so the award is the one that variant
     // pays — falling back to the rep-title index for the few that have no marker.
     // 🔑 Deduped by missionId as well as cleared. The log holds THREE completion signals per
@@ -3185,6 +3220,10 @@ export class MissionTracker extends EventEmitter {
         this.accrueForCompletion(c.missionId, c.title, c.missionId ? missionKeys.get(c.missionId) : null);
       }
     }
+    // This rebuild IS an era reset — it cleared every rep source and counted only this era's logs
+    // — so it settles the once-on-upgrade reset too. Without this a verify run before the reset
+    // would be followed by the reset clearing the 5.0 rep it had just rebuilt.
+    this.repEra = REP_ERA;
     this.saveState();
     this.emit("change");
     // Diagnostic: receipts we witnessed but couldn't tie to a dataset item (so they
@@ -3198,6 +3237,71 @@ export class MissionTracker extends EventEmitter {
       console.warn(`[verify] ${unresolved.length} received blueprint(s) not in the dataset:`, unresolved);
     }
     return { files, receipts, added, restored, skipped, unresolved };
+  }
+
+  /**
+   * 🔴 THE ONE-TIME 5.0 REP RESET (Sub, 2026-12-20). 5.0 rescaled every reputation ladder, so rep
+   * this app summed or scanned before it reads as a much higher rank than the player holds. On the
+   * first start of a build that knows this, clear it, rebuild what THIS era has earned, and tell
+   * the player once.
+   *
+   * Clears the witnessed totals, their exactly-once guard and the REP-page scans — every source
+   * that stated an amount or a rank on the old ladder. `inferredRank` is NOT touched: it is the
+   * highest rank a giver has OFFERED work at (shown as "Your rank" / `reachedRank`), a rank index
+   * rather than an amount, so the rescale did not inflate it the way it inflated the totals. The
+   * brief named the totals and the scans; whether 5.0 also moved players' ranks is unverified.
+   *
+   * 🔑 Two guarantees, and each is a test in `test:repera`:
+   *   · It cannot run twice. `repEra` is absent from every pre-5.0 state file and this method is
+   *     the only thing (besides a verify, which is itself a full rebuild) that writes it.
+   *   · It does not wipe 5.0-era rep. Rep a 0.1.51 install already credited on 5.0 is rebuilt from
+   *     the 5.0 logs still on disk, header-first so the hundreds of older logs cost a page each. A
+   *     5.0 completion whose log the player has since deleted cannot be recovered by anything, and
+   *     the notice says how it fills back in.
+   *
+   * Does nothing without a dataset: the rebuild could resolve no award, and the reset would then
+   * spend itself having credited nothing. The next start tries again.
+   */
+  resetRepForEra(paths: string[]): { reset: boolean; cleared: number; rebuilt: number } {
+    if (this.repEra != null && inRepEra(this.repEra)) return { reset: false, cleared: 0, rebuilt: 0 };
+    if (!this.dataset) return { reset: false, cleared: 0, rebuilt: 0 };
+    const cleared = this.repWitnessed.size + this.repScanned.size;
+    this.repWitnessed.clear();
+    this.repAccruedMissionIds.clear();
+    this.repScanned.clear();
+    // Same harvest as verifyFromLogs' rep half: every marker's contract key, then every completion,
+    // credited through the same exactly-once accrual. Kept to rep alone — a startup pass must not
+    // rewrite the collection or the history.
+    const missionKeys = new Map<string, string>();
+    const completions: { missionId: string | null; title: string | null }[] = [];
+    for (const p of paths) {
+      const gate = logHeaderGate(p);
+      if (!gate || !gate.live || !inRepEra(gate.family)) continue;
+      for (const line of readLines(p)) {
+        if (!line.includes("CreateMarker") && !line.includes("Contract Complete:")) continue;
+        const ev = parseMissionEvent(parseLine(line));
+        if (ev?.kind === "marker") missionKeys.set(ev.missionId, ev.contractKey);
+        else if (ev?.kind === "contractComplete") completions.push({ missionId: ev.missionId, title: ev.title });
+      }
+    }
+    for (const c of completions) {
+      this.accrueForCompletion(c.missionId, c.title, c.missionId ? missionKeys.get(c.missionId) : null);
+    }
+    this.repEra = REP_ERA;
+    // Only a player who HAD rep to lose is told. A profile that never recorded any has nothing to
+    // explain, and a notice about nothing teaches people to dismiss notices.
+    if (cleared > 0) this.repResetNotice = true;
+    this.saveState();
+    this.emit("change");
+    return { reset: true, cleared, rebuilt: this.repAccruedMissionIds.size };
+  }
+
+  /** The player read the 5.0 rep-reset notice. */
+  dismissRepResetNotice(): void {
+    if (!this.repResetNotice) return;
+    this.repResetNotice = false;
+    this.saveState();
+    this.emit("change");
   }
 
   /** Manual owned/not-owned override (seeds pre-existing inventory the log can't see). */
@@ -5290,6 +5394,7 @@ export class MissionTracker extends EventEmitter {
       // with whether blueprints are actually being recorded.
       logEnv: this.logEnv,
       envIsLive: this.isLiveEnv,
+      repResetNotice: this.repResetNotice,
       ptuUnlockCount: this.ptuGotForCurrentEnv()?.size ?? 0,
       contractKey: key,
       title: mission?.title ?? tracked?.title ?? null,
@@ -5430,6 +5535,8 @@ export class MissionTracker extends EventEmitter {
     load("repWitnessed", () => { this.repWitnessed = new Map(Object.entries(data.repWitnessed ?? {})); });
     load("repAccruedMissionIds", () => { this.repAccruedMissionIds = new Set(data.repAccruedMissionIds ?? []); });
     load("repScanned", () => { this.repScanned = new Map(Object.entries(data.repScanned ?? {})); });
+    load("repEra", () => { this.repEra = typeof data.repEra === "string" ? data.repEra : null; });
+    load("repResetNotice", () => { this.repResetNotice = data.repResetNotice === true; });
     load("completedTitles", () => { this.completedTitles = new Map(Object.entries(data.completedTitles ?? {})); });
     load("completedKeys", () => { this.completedKeys = new Map(Object.entries(data.completedKeys ?? {})); });
     // 🔴 REPAIR THE DOUBLE-COUNTED HISTORY ALREADY ON DISK. The insert-side dedupe below only
@@ -5465,6 +5572,8 @@ export class MissionTracker extends EventEmitter {
       repWitnessed: Object.fromEntries(this.repWitnessed),
       repAccruedMissionIds: [...this.repAccruedMissionIds],
       repScanned: Object.fromEntries(this.repScanned),
+      repEra: this.repEra ?? undefined,
+      repResetNotice: this.repResetNotice || undefined,
       completedTitles: Object.fromEntries(this.completedTitles),
       completedKeys: Object.fromEntries(this.completedKeys),
       observedAt: Object.fromEntries(this.observedAt),
