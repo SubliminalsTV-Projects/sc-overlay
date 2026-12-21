@@ -53,6 +53,16 @@ const DONE_KEEP_MS = 6 * 3600 * 1000; // keep a finished job visible ~6h, then a
 // and no scanner display. Filters out low-value noise (tiny/distant contacts) the player doesn't
 // want announced; only 2,000+ signatures get a response.
 const MIN_SIGNATURE = 2000;
+// 🔑 The ONE value below the floor that is still accepted (Sub, 2026-12-20): 1,600 is a single
+// Savrilium rock in 5.0, and Savrilium is the rock people hunt. Exactly 1,600 and nothing else —
+// not 1,599, not 1,601, and not the eight other 5.0 single-rock values (Beryl 1,770 .. Torite
+// 1,950), which stay ignored under the floor. A read below the floor is also never 6/8-repaired
+// (see applyMineableRead), so a real Bexalite 1,800 can never be "corrected" into this value.
+export const FLOOR_EXCEPTION = 1600;
+/** Is this read under the floor (and not the one exception)? */
+export function belowFloor(signature: number): boolean {
+  return signature < MIN_SIGNATURE && signature !== FLOOR_EXCEPTION;
+}
 // One salvage panel of debris. Debris comes in whole panels, so a debris signature is always a
 // MULTIPLE of this — that, and not "it isn't in the rock table", is what identifies debris
 // (Sub, 2026-07-29).
@@ -85,7 +95,7 @@ export function isDebrisValue(signature: number): boolean {
  *  whatever else is true of it, because losing a real ore call-out is far worse than a stray
  *  debris one. Only the non-ore verdicts have to earn their announcement. */
 export function classifySignature(signature: number, isOre: boolean, maxSignature: number): ScanVerdict | null {
-  if (!Number.isFinite(signature) || signature < MIN_SIGNATURE || signature > maxSignature) return null;
+  if (!Number.isFinite(signature) || belowFloor(signature) || signature > maxSignature) return null;
   const debris = isDebrisValue(signature);
   if (isOre) return debris ? "ore-or-debris" : "ore";
   return debris ? "debris" : "unknown";
@@ -233,7 +243,7 @@ export class MiningTracker extends EventEmitter {
   /** Is this a value the game can actually put on screen — a rock signature, or a whole number of
    *  debris panels, inside the range? This is the vocabulary a misread gets constrained to. */
   private isLegalSignature(n: number): boolean {
-    if (n < MIN_SIGNATURE || n > this.maxSignature()) return false;
+    if (belowFloor(n) || n > this.maxSignature()) return false;
     return (this.data?.index[String(n)] ?? []).length > 0 || isDebrisValue(n);
   }
 
@@ -251,7 +261,10 @@ export class MiningTracker extends EventEmitter {
     // 🔑 A repair needs the GLYPH. An exact table hit is evidence on its own, but a repaired one is
     // weaker — without this, any stray HUD number one digit away from an ore signature would be
     // announced as that ore, which is the false-call-out class this whole area keeps relapsing into.
-    const repaired = confirmed ? repairConfusableDigits(signature, (n) => this.isLegalSignature(n)) : null;
+    // A read under the floor is never repaired: the only legal value down there is the 1,600
+    // exception, and its one 6/8 neighbour (1,800) is a real Bexalite rock, not a misread.
+    const repaired = confirmed && signature >= MIN_SIGNATURE
+      ? repairConfusableDigits(signature, (n) => this.isLegalSignature(n)) : null;
     const read = signature;
     if (repaired !== null) signature = repaired;
     const matches = this.data.index[String(signature)] ?? [];
@@ -262,8 +275,8 @@ export class MiningTracker extends EventEmitter {
     const out = (o: ScanOutcome): ScanOutcome =>
       (repaired !== null ? { ...o, repairedFrom: read, why: o.why + fix } : o);
     if (!verdict) {
-      return out({ verdict, announced: false, used: false, why: signature < MIN_SIGNATURE
-        ? `ignored (below the ${MIN_SIGNATURE.toLocaleString()} floor)`
+      return out({ verdict, announced: false, used: false, why: belowFloor(signature)
+        ? `ignored (below the ${MIN_SIGNATURE.toLocaleString()} floor; only ${FLOOR_EXCEPTION.toLocaleString()}, one Savrilium, is accepted under it)`
         : `ignored (above ${this.maxSignature().toLocaleString()}, the largest signature the game can show — misread)` });
     }
     // 🔑 THE VALUE IS THE EVIDENCE, AND `unknown` HAS NONE (Sub, 2026-08-09, superseding the
