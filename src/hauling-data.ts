@@ -38,8 +38,10 @@ export interface Ship {
   displayName: string | null;
   isSpaceship: boolean;
   totalScu: number;
-  /** Which pipeline produced the geometry — see tools/build-ships.mjs. */
+  /** Which pipeline produced the geometry — see tools/build-ships.mjs (and build-ships-extra.mjs). */
   source: string;
+  /** Modular hulls only: the module record these grids assume is installed. */
+  module?: string;
   /** Largest grid first. */
   grids: CargoGrid[];
 }
@@ -95,6 +97,10 @@ export class HaulingDataStore {
   private locationsFile: LocationsFile | null = null;
   /** lowercased display name -> ship class, for resolving a name the player picked. */
   private shipByName = new Map<string, string>();
+  /** lowercased class -> class. 🔑 CIG changes a class name's CASE between builds:
+   *  `ARGO_MPUV_1T` became `argo_mpuv_1t` in 5.0.0-PTU.13340069, so an exact-key lookup with
+   *  the other build's spelling (the log's, or a saved pick) silently found no hull. */
+  private shipByClassLower = new Map<string, string>();
 
   constructor(dataDir: string) {
     this.dataDir = dataDir;
@@ -104,10 +110,20 @@ export class HaulingDataStore {
   /** (Re)load all three datasets from the data dir. Non-fatal on any error. */
   load(): void {
     this.shipsFile = this.read<ShipsFile>("ships.json");
+    // Hulls build-ships.mjs cannot see yet (the 4.10.3 Galaxy), measured from the raw datacore by
+    // tools/build-ships-extra.mjs. Merged OVER ships.json so a later regeneration that adds a
+    // wrong row for the same class (build-ships would read the Galaxy as 500 SCU) cannot win.
+    const extra = this.read<ShipsFile>("ships-extra.json");
+    if (this.shipsFile && extra?.ships) {
+      this.shipsFile.ships = { ...this.shipsFile.ships, ...extra.ships };
+      this.shipsFile.shipCount = Object.keys(this.shipsFile.ships).length;
+    }
     this.ordersFile = this.read<OrdersFile>("hauling-orders.json");
     this.locationsFile = this.read<LocationsFile>("locations.json");
     this.shipByName.clear();
+    this.shipByClassLower.clear();
     for (const [cls, s] of Object.entries(this.shipsFile?.ships ?? {})) {
+      if (!this.shipByClassLower.has(cls.toLowerCase())) this.shipByClassLower.set(cls.toLowerCase(), cls);
       // 🔑 First writer wins. Many hulls share a display name — "RSI Polaris" is also the
       // name of four AI variants — and the base class is emitted first, so keeping the
       // first match resolves a picked name to the flyable hull rather than a decoy.
@@ -142,7 +158,7 @@ export class HaulingDataStore {
     if (!classOrName || !this.shipsFile) return null;
     const direct = this.shipsFile.ships[classOrName];
     if (direct) return direct;
-    const cls = this.shipByName.get(classOrName.toLowerCase());
+    const cls = this.shipByClassLower.get(classOrName.toLowerCase()) ?? this.shipByName.get(classOrName.toLowerCase());
     return cls ? this.shipsFile.ships[cls] ?? null : null;
   }
 

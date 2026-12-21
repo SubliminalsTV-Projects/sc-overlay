@@ -1,10 +1,10 @@
 /**
  * Self-check for the reputation progress-bar math — repLadderPosition (estimate placed on
- * a scope's rank ladder) and familyAtLeast48 (the 4.8-wipe log window).
+ * a scope's rank ladder) and inRepEra (the 5.0-rescale log window).
  * Run with:  npx tsx src/rep-ladder.test.ts
  * Exits non-zero on any failed case.
  */
-import { repLadderPosition, familyAtLeast48, type RepScope } from "./missions.js";
+import { repLadderPosition, inRepEra, type RepScope } from "./missions.js";
 
 let failed = 0;
 function check(name: string, cond: boolean, detail = ""): void {
@@ -74,14 +74,16 @@ const WIKELO: RepScope = {
   check("  next Very Best Customer @999", p.nextName === "Very Best Customer" && p.nextMin === 999);
 }
 
-// --- 4.8 wipe window ---
-check("4.7 excluded", familyAtLeast48("4.7") === false);
-check("4.8 included", familyAtLeast48("4.8") === true);
-check("4.9 included", familyAtLeast48("4.9") === true);
-check("4.23 included (numeric, not string, compare)", familyAtLeast48("4.23") === true);
-check("5.0 included", familyAtLeast48("5.0") === true);
-check("3.24 excluded", familyAtLeast48("3.24") === false);
-check("unknown excluded (conservative)", familyAtLeast48(null) === false);
+// --- 5.0 rescale window (replaced the 4.8-wipe window; 5.0 rescaled every ladder) ---
+check("4.10 excluded (the rescale)", inRepEra("4.10") === false);
+check("4.9 excluded", inRepEra("4.9") === false);
+check("4.23 excluded (numeric, not string, compare)", inRepEra("4.23") === false);
+check("5.0 included", inRepEra("5.0") === true);
+check("5.1 included", inRepEra("5.1") === true);
+check("5.10 included (numeric, not string, compare)", inRepEra("5.10") === true);
+check("6.0 included", inRepEra("6.0") === true);
+check("unknown excluded (conservative)", inRepEra(null) === false);
+check("junk excluded", inRepEra("five") === false);
 
 console.log(failed ? `\n${failed} FAILED` : "\nall passed");
 process.exit(failed ? 1 : 0);

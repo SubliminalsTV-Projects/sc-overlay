@@ -129,6 +129,9 @@
    *  to the hit-test or an idle notifier eats clicks meant for the game. */
   function setActive(on) { try { host()?.active?.(!!on); } catch { /* not embedded */ } }
 
+  // PTU MODE: an unlock on a test server goes to the PTU list on this PC, not the LIVE collection.
+  const receivedLabel = (bp) => (bp && bp.ptu ? "Blueprint Received · PTU only" : "Blueprint Received");
+
   function paint(bp) {
     $("name").textContent = bp.name || "Blueprint";
     const thumb = $("thumb"), img = $("img");
@@ -158,6 +161,7 @@
 
   function show(bp, hold) {
     current = bp;
+    if (!claimActive) $("lbltext").textContent = receivedLabel(bp); // a live claim prompt keeps its own label
     paint(bp);
     paintQueue();
     $("card").classList.add("show");
@@ -260,7 +264,7 @@
     claimActive = null;
     $("claimrow").hidden = true;
     $("card").classList.remove("claiming");
-    $("lbltext").textContent = "Blueprint Received";
+    $("lbltext").textContent = receivedLabel(current);
     if (!current) { $("card").classList.remove("show"); setActive(false); }
   }
 

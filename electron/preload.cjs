@@ -96,6 +96,8 @@ contextBridge.exposeInMainWorld("overlayApi", {
   onLogViewVisible: (cb) => ipcRenderer.on("overlay:logView-visible", (_e, s) => cb(s)),
   setVerseFinder: (on) => ipcRenderer.send("app:set-versefinder", !!on),
   onVerseFinderVisible: (cb) => ipcRenderer.on("overlay:verseFinder-visible", (_e, s) => cb(s)),
+  setGuilds: (on) => ipcRenderer.send("app:set-guilds", !!on),
+  onGuildsVisible: (cb) => ipcRenderer.on("overlay:guilds-visible", (_e, s) => cb(s)),
   // Social chat: shell-owned visibility; its send field reuses the keyboard-grab above.
   setChat: (on) => ipcRenderer.send("app:set-chat", !!on),
   // Fade-when-idle is per-widget CSS in the canvas; the shell only ever says "force everything

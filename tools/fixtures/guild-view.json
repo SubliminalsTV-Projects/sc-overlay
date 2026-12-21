@@ -1,0 +1,3908 @@
+{
+ "version": "5.0.0-LIVE.13468618",
+ "guilds": [
+  {
+   "slug": "mercenary",
+   "name": "Mercenary",
+   "completed": 2,
+   "halls": [
+    {
+     "name": "Bounty Hunters Guild",
+     "ladder": [
+      {
+       "name": "Not Eligible",
+       "minRep": -1000
+      },
+      {
+       "name": "Applicant",
+       "minRep": 0
+      },
+      {
+       "name": "Probationary Guild Member",
+       "minRep": 500
+      },
+      {
+       "name": "Junior Guild Member",
+       "minRep": 1050
+      },
+      {
+       "name": "Guild Member",
+       "minRep": 2100
+      },
+      {
+       "name": "Senior Guild Member",
+       "minRep": 17200
+      },
+      {
+       "name": "Veteran Guild Member",
+       "minRep": 53750
+      },
+      {
+       "name": "Guild Steward",
+       "minRep": 128550
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 2,
+     "atLeast": {
+      "index": 4,
+      "name": "Guild Member",
+      "minRep": 2100
+     },
+     "next": {
+      "name": "Senior Guild Member",
+      "minRep": 17200
+     },
+     "contracts": [
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | Very Low-Risk Target",
+       "rank": 1,
+       "payout": 11250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_VeryEasy_Planet",
+       "done": 1
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | Very Low-Risk Target",
+       "rank": 1,
+       "payout": 11250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_VeryEasy_Space",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Tracker Training Permit Certification",
+       "rank": 1,
+       "payout": 38750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Certification_VeryEasy",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | Low-Risk Target",
+       "rank": 2,
+       "payout": 21500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_Easy_Planet",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | Low-Risk Target",
+       "rank": 2,
+       "payout": 21500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_Easy_Space",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Tracker Beginner's Permit Certification",
+       "rank": 2,
+       "payout": 39750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Certification_Easy",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | Moderate-Risk Target",
+       "rank": 4,
+       "payout": 33250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_Medium_Planet",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | Moderate-Risk Target",
+       "rank": 4,
+       "payout": 33250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_Medium_Space",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Tracker License Certification",
+       "rank": 4,
+       "payout": 51000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Certification_Medium",
+       "done": 1
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | High-Risk Target",
+       "rank": 5,
+       "payout": 50500,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_Hard_Planet",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | High-Risk Target",
+       "rank": 5,
+       "payout": 50500,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_Hard_Space",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Journeyman Tracker License Certification",
+       "rank": 5,
+       "payout": 67250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Certification_Hard",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | Very High-Risk Target",
+       "rank": 6,
+       "payout": 76000,
+       "estimated": true,
+       "blueprints": 3,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_VeryHard_Planet",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | Very High-Risk Target",
+       "rank": 6,
+       "payout": 76000,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_VeryHard_Space",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Advanced Tracker License Certification",
+       "rank": 6,
+       "payout": 91000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Certification_VeryHard",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | Extreme-Risk Target",
+       "rank": 7,
+       "payout": 113000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_Super_Planet",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Verified Bounty: [TargetName] | Extreme-Risk Target",
+       "rank": 7,
+       "payout": 113000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Bounty_Super_Space",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Bounty Hunters Guild",
+       "title": "Master Tracker License Certification",
+       "rank": 7,
+       "payout": 141750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_MG_R_BountyHuntersGuild_Certification_Super",
+       "done": 0
+      }
+     ]
+    },
+    {
+     "name": "Eckhart Security",
+     "ladder": [
+      {
+       "name": "Applicant",
+       "minRep": 0
+      },
+      {
+       "name": "Jr. Contractor",
+       "minRep": 350
+      },
+      {
+       "name": "Contractor",
+       "minRep": 750
+      },
+      {
+       "name": "Sr. Contractor",
+       "minRep": 1650
+      },
+      {
+       "name": "Veteran Contractor",
+       "minRep": 4800
+      },
+      {
+       "name": "Head Contractor",
+       "minRep": 10250
+      },
+      {
+       "name": "Elite Contractor",
+       "minRep": 21150
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Cease and Desist - ([TargetName])",
+       "rank": 0,
+       "payout": 44250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Eckhart_KillHVT_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Remove Hostile Forces",
+       "rank": 0,
+       "payout": 47250,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Eckhart_AttackOnAllFronts_VE",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "End Hostile Takeover",
+       "rank": 0,
+       "payout": 53250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Eckhart_AttackOnAllFronts_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Track Down [TargetName]",
+       "rank": 0,
+       "payout": 53250,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Eckhart_Locate-KillHVT_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Criminal Clear Out",
+       "rank": 0,
+       "payout": 65000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Eckhart_MultiKillHVT_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Put a Stop to [TargetName]",
+       "rank": 0,
+       "payout": 65500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Eckhart_KillHVT_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Ferret Out [TargetName]",
+       "rank": 0,
+       "payout": 91750,
+       "estimated": true,
+       "blueprints": 4,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Eckhart_Locate-KillHVT_Locked_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Hunt Down [TargetName]",
+       "rank": 1,
+       "payout": 72250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Eckhart_Locate-KillHVT_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Rout Out [TargetName]",
+       "rank": 1,
+       "payout": 72250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Eckhart_LocateChain-KillHVT_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Hunt Down [TargetName]",
+       "rank": 1,
+       "payout": 78750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Eckhart_LocateMulti-KillHVT_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "End [TargetName]'s Reign of Terror",
+       "rank": 1,
+       "payout": 82000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Eckhart_KillHVT_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Stop Hostile Takeover",
+       "rank": 1,
+       "payout": 82000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Eckhart_AttackOnAllFronts_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Ferret Out [TargetName]",
+       "rank": 2,
+       "payout": 82000,
+       "estimated": true,
+       "blueprints": 5,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Eckhart_Locate_Locked-KillHVT_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Crash the Party",
+       "rank": 2,
+       "payout": 85250,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Eckhart_MultiKillHVT_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Clear the Board",
+       "rank": 2,
+       "payout": 91750,
+       "estimated": true,
+       "blueprints": 10,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Eckhart_LocateMultiChain-KillHVT_Multi_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Chase Down [TargetName]",
+       "rank": 2,
+       "payout": 98500,
+       "estimated": true,
+       "blueprints": 3,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Eckhart_Locate-KillHVT_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "[TargetName] Can't Escape",
+       "rank": 3,
+       "payout": 101500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Eckhart_KillHVT_Locked_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Pursue Wanted Criminal: [TargetName]",
+       "rank": 3,
+       "payout": 108750,
+       "estimated": true,
+       "blueprints": 5,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Eckhart_Locate-KillHVT_VH",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Eckhart Security",
+       "title": "Crash the Party",
+       "rank": 3,
+       "payout": 126750,
+       "estimated": true,
+       "blueprints": 5,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Eckhart_MultiKillHVT_H",
+       "done": 0
+      }
+     ]
+    },
+    {
+     "name": "Hockrow Agency",
+     "ladder": [
+      {
+       "name": "Applicant",
+       "minRep": 0
+      },
+      {
+       "name": "Jr. Contractor",
+       "minRep": 350
+      },
+      {
+       "name": "Contractor",
+       "minRep": 750
+      },
+      {
+       "name": "Sr. Contractor",
+       "minRep": 1650
+      },
+      {
+       "name": "Veteran Contractor",
+       "minRep": 4800
+      },
+      {
+       "name": "Head Contractor",
+       "minRep": 10250
+      },
+      {
+       "name": "Elite Contractor",
+       "minRep": 21150
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Return Stolen Goods to Owner",
+       "rank": 0,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 10,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Hockrow_Recover_Multi_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Stolen Item Recovery",
+       "rank": 0,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Hockrow_RecoverItem_Single_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Missing: [TargetName]",
+       "rank": 0,
+       "payout": 9250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Hockrow_MissingPerson",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Missing: [TargetName]",
+       "rank": 0,
+       "payout": 9250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Hockrow_MissingPerson_Campsite",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Missing: [TargetName]",
+       "rank": 0,
+       "payout": 11000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Hockrow_MissingPerson_Campsite",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Sensitive Data Retrieval",
+       "rank": 0,
+       "payout": 44250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Hockrow_Espionage_Download_Single_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Generator Demolition Contract",
+       "rank": 0,
+       "payout": 47250,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Hockrow_Sabotage_Generators_Single_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Server Strike - Scorched Earth",
+       "rank": 0,
+       "payout": 47250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Hockrow_Sabotage_Servers_Single_E_Unlocked",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Recover High-Value Item",
+       "rank": 0,
+       "payout": 48250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Hockrow_RecoverItem_Single_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Criminal Blackout",
+       "rank": 1,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Hockrow_Sabotage_Generators_Single_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Data Breach Retrieval",
+       "rank": 1,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Hockrow_Espionage_Download_Single_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Destroy Illegal Data Hub",
+       "rank": 1,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Hockrow_Sabotage_Servers_NPCRetaliation_Single_M_Locked",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Retrieve Ransomed Goods",
+       "rank": 1,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_RecoverItem_Single_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Server Purge",
+       "rank": 1,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 2,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Hockrow_Espionage_Upload_Single_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Server Strike - Scorched Earth",
+       "rank": 1,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_Hockrow_Sabotage_Servers_Single_M_Locked",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Server Strike With Prejudice",
+       "rank": 1,
+       "payout": 65500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Hockrow_Sabotage_Servers_NPCRetaliation_Single_E_Unlocked",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Generator Strike",
+       "rank": 2,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 3,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Sabotage_Generators_Single_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "High Value Data Acquisition",
+       "rank": 2,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Espionage_Download_Single_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Install Server Killer",
+       "rank": 2,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 2,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Espionage_Upload_Single_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Multi-Location Hardware Strike",
+       "rank": 2,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Sabotage_Servers_Multi_M_Locked",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Recover Data From Multiple Locations",
+       "rank": 2,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Espionage_Download_Multi_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Multi-Location Data Recovery",
+       "rank": 3,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Espionage_Download_Multi_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Multi-Location Demolition Run",
+       "rank": 3,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 10,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Sabotage_Servers_Multi_H_Locked",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Recover High-Value Item",
+       "rank": 3,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_RecoverItem_Single_H_Locked",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Retrieve Pirated Data",
+       "rank": 3,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Espionage_Download_Single-Locked_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Server Hub Demolition",
+       "rank": 3,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Sabotage_Servers_NPCRetaliation_Single_H_Locked",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Server Strike - Scorched Earth",
+       "rank": 3,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Sabotage_Servers_Single_H_Locked",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Shadow Server Virus Upload",
+       "rank": 3,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_Hockrow_Espionage_Upload_Single-Locked_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Split-Location Recovery",
+       "rank": 3,
+       "payout": 101750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_Hockrow_Recover_Multi_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Hockrow Agency",
+       "title": "Tools Stolen from Teach's",
+       "rank": 4,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_S_Hockrow_RecoverItem_TeachVehicle _VH",
+       "done": 0
+      }
+     ]
+    },
+    {
+     "name": "Northrock Service Group",
+     "ladder": [
+      {
+       "name": "Applicant",
+       "minRep": 0
+      },
+      {
+       "name": "Jr. Contractor",
+       "minRep": 350
+      },
+      {
+       "name": "Contractor",
+       "minRep": 750
+      },
+      {
+       "name": "Sr. Contractor",
+       "minRep": 1650
+      },
+      {
+       "name": "Veteran Contractor",
+       "minRep": 4800
+      },
+      {
+       "name": "Head Contractor",
+       "minRep": 10250
+      },
+      {
+       "name": "Elite Contractor",
+       "minRep": 21150
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Destroy Outlaw Supply Depot",
+       "rank": 0,
+       "payout": 52250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_NorthRock_AttackSupplies_Single_Small_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Waypoint Strike",
+       "rank": 0,
+       "payout": 52250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_NorthRock_Sabotage_Infrastructures_Single_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Destroy Outlaw Fuel Tanks",
+       "rank": 0,
+       "payout": 57500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_NorthRock_Sabotage_Infrastructures_ShipRetaliation_Single_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Supply Depot Demolition",
+       "rank": 0,
+       "payout": 63250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_L_NorthRock_AttackSupplies_NPCRetaliation_Single_Small_E",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Return Client's Stolen Cargo",
+       "rank": 0,
+       "payout": 70750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_NorthRock_RetrieveCargo_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Break Outlaw Supply Chain",
+       "rank": 0,
+       "payout": 71250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_NorthRock_AttackSupplies_Single_Medium_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Strike Outlaw Fuel Stores",
+       "rank": 1,
+       "payout": 71250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_NorthRock_Sabotage_Infrastructures_Single_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Eliminate Pirate Fuel Cache",
+       "rank": 1,
+       "payout": 82000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_NorthRock_Sabotage_Infrastructures_ShipRetaliation_Single_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Outlaw Supply Raid",
+       "rank": 1,
+       "payout": 82000,
+       "estimated": true,
+       "blueprints": 9,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_R_NorthRock_AttackSupplies_NPCRetaliation_Single_Medium_M",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Large Scale Demolition Run",
+       "rank": 1,
+       "payout": 98250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_NorthRock_AttackSupplies_Single_Large_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Major Cache Strike",
+       "rank": 1,
+       "payout": 100500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_NorthRock_AttackSupplies_Single_ExtraLarge_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Well-Defended Waypoint Strike",
+       "rank": 1,
+       "payout": 111500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_NorthRock_AttackSupplies_NPCRetaliation_Single_Large_H",
+       "done": 0
+      },
+      {
+       "guild": "mercenary",
+       "hall": "Northrock Service Group",
+       "title": "Supply Hub Demolition Run",
+       "rank": 1,
+       "payout": 114250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_MG_G_NorthRock_AttackSupplies_NPCRetaliation_Single_ExtraLarge_H",
+       "done": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "transport",
+   "name": "Transport",
+   "completed": 0,
+   "halls": [
+    {
+     "name": "Covalex Independent Contractors",
+     "ladder": [
+      {
+       "name": "Not Eligible",
+       "minRep": -1000
+      },
+      {
+       "name": "Trainee",
+       "minRep": 0
+      },
+      {
+       "name": "Rookie",
+       "minRep": 200
+      },
+      {
+       "name": "Junior",
+       "minRep": 500
+      },
+      {
+       "name": "Member",
+       "minRep": 950
+      },
+      {
+       "name": "Experienced",
+       "minRep": 2650
+      },
+      {
+       "name": "Senior",
+       "minRep": 7400
+      },
+      {
+       "name": "Master",
+       "minRep": 16600
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Small Mining Supplies Delivery Off-World",
+       "rank": 1,
+       "payout": 64500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_S_HaulCargo_AToB_Nyx_MassResource_Reverse_Large",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Small Multi-Pickup Supply Run",
+       "rank": 1,
+       "payout": 72250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_S_HaulCargo_1to3_ResourceRequired_Reverse_Large",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Medium Supply Delivery to Planet",
+       "rank": 1,
+       "payout": 80000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_S_HaulCargo_AToB_Nyx_MassResource_Reverse_XL",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Large Supply Delivery to Planet",
+       "rank": 1,
+       "payout": 103250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_S_HaulCargo_AToB_Nyx_MassResource_Reverse_Bulk",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Medium Multi-Pickup Supply Run",
+       "rank": 2,
+       "payout": 88000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_S_HaulCargo_1to3_ResourceRequired_Reverse_XL",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Large Multi-Pickup Supply Run",
+       "rank": 2,
+       "payout": 112000,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_S_HaulCargo_1to3_ResourceRequired_Reverse_Bulk",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Small Multi-Delivery Construction Run",
+       "rank": 3,
+       "payout": 80000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_G_HaulCargo_1to3_AidConstruction_Reverse_Large",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Small Multi-Pickup Construction Run",
+       "rank": 3,
+       "payout": 80000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_G_HaulCargo_3to1_AidConstruction_Large",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Medium Multi-Pickup Construction Run",
+       "rank": 3,
+       "payout": 103250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_G_HaulCargo_3to1_AidConstruction_XL",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Large Multi-Pickup Construction Run",
+       "rank": 3,
+       "payout": 137250,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_G_HaulCargo_3to1_AidConstruction_Bulk",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Medium Multi-Delivery Construction Run",
+       "rank": 4,
+       "payout": 103250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_G_HaulCargo_1to3_AidConstruction_Reverse_XL",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Covalex Independent Contractors",
+       "title": "Large Multi-Delivery Construction Run",
+       "rank": 4,
+       "payout": 137250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_Covalex_G_HaulCargo_1to3_AidConstruction_Reverse_Bulk",
+       "done": 0
+      }
+     ]
+    },
+    {
+     "name": "FTL Courier",
+     "ladder": [
+      {
+       "name": "Applicant",
+       "minRep": 0
+      },
+      {
+       "name": "Jr. Contractor",
+       "minRep": 350
+      },
+      {
+       "name": "Contractor",
+       "minRep": 750
+      },
+      {
+       "name": "Sr. Contractor",
+       "minRep": 1650
+      },
+      {
+       "name": "Veteran Contractor",
+       "minRep": 4800
+      },
+      {
+       "name": "Head Contractor",
+       "minRep": 10250
+      },
+      {
+       "name": "Elite Contractor",
+       "minRep": 21150
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED: SUPPLY – EXP: U",
+       "rank": 0,
+       "payout": 8000,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_LocalSupplies_1Box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED: SUPPLY – EXP: U",
+       "rank": 0,
+       "payout": 9750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_LocalSupplies_2Box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED: MINING – EXP: U",
+       "rank": 0,
+       "payout": 11750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_CannieRockCracker_1Box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED: MINING – EXP: U",
+       "rank": 0,
+       "payout": 13750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_CannieRockCracker_2Box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED (MULTI-TO-1) – EXP: E",
+       "rank": 0,
+       "payout": 31500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_MultiDeliveryReverse_Small",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED (MULTI-TO-3) – EXP: E",
+       "rank": 0,
+       "payout": 31500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_MultiDelivery_Small",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED (MULTI-TO-MULTI) - EXP: E",
+       "rank": 0,
+       "payout": 46500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_FTL_Courier_Nyx_MultiPickupDelivery_Small",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED: SUPPLY – EXP: U",
+       "rank": 1,
+       "payout": 11750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_LocalSupplies_3Box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED: MINING – EXP: U",
+       "rank": 1,
+       "payout": 15750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_CannieRockCracker_3Box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED (MULTI-TO-1) – EXP: E",
+       "rank": 1,
+       "payout": 35750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_MultiDeliveryReverse_Medium",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED (MULTI-TO-3) – EXP: E",
+       "rank": 1,
+       "payout": 35750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_MultiDelivery_Medium",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED (MULTI-TO-MULTI) - EXP: E",
+       "rank": 1,
+       "payout": 51250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_FTL_Courier_Nyx_MultiPickupDelivery_Medium",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED (MULTI-TO-1) – EXP: E",
+       "rank": 2,
+       "payout": 40000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_MultiDeliveryReverse_Large",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED (MULTI-TO-3) – EXP: E",
+       "rank": 2,
+       "payout": 40000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_FTL_Courier_Nyx_MultiDelivery_Large",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER NEEDED (MULTI-TO-MULTI) - EXP: E",
+       "rank": 2,
+       "payout": 56000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_FTL_Courier_Nyx_MultiPickupDelivery_Large",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "FTL Courier",
+       "title": "COURIER ROUND-TRIP – EXP. E",
+       "rank": 3,
+       "payout": 85500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_G_FTL_Courier_Nyx_RoundTheWorld",
+       "done": 0
+      }
+     ]
+    },
+    {
+     "name": "Ling Family Hauling",
+     "ladder": [
+      {
+       "name": "Not Eligible",
+       "minRep": -1000
+      },
+      {
+       "name": "Trainee",
+       "minRep": 0
+      },
+      {
+       "name": "Rookie",
+       "minRep": 200
+      },
+      {
+       "name": "Junior",
+       "minRep": 500
+      },
+      {
+       "name": "Member",
+       "minRep": 950
+      },
+      {
+       "name": "Experienced",
+       "minRep": 2650
+      },
+      {
+       "name": "Senior",
+       "minRep": 7400
+      },
+      {
+       "name": "Master",
+       "minRep": 16600
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Cargo Relocation",
+       "rank": 1,
+       "payout": 28500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [],
+       "key": "CB_ITG_L_LingFamilyHauling_Delivery_Nyx_RelocatePersonalEffects_Small",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Mining Goods Delivery",
+       "rank": 1,
+       "payout": 43000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [],
+       "key": "CB_ITG_L_LingFamilyHauling_Delivery_Nyx_MiningGoodsNeeded_Small",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Ore Shipment",
+       "rank": 1,
+       "payout": 43000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [],
+       "key": "CB_ITG_L_LingFamilyHauling_Delivery_Nyx_SmallOreDelivery",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Multi-Point Delivery",
+       "rank": 1,
+       "payout": 51500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_L_HaulCargo_1to3_SmallBits_Small",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Multi-Point Pickup",
+       "rank": 1,
+       "payout": 51500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": 15,
+       "where": [
+        "Nyx I",
+        "Nyx II",
+        "Nyx III"
+       ],
+       "key": "CB_ITG_L_HaulCargo_3to1_SmallBitsReverse_Small",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Cargo Relocation (Medium)",
+       "rank": 2,
+       "payout": 46000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_LingFamilyHauling_Delivery_Nyx_RelocatePersonalEffects_Medium",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Mining Goods Delivery (Medium)",
+       "rank": 2,
+       "payout": 63750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_LingFamilyHauling_Delivery_Nyx_MiningGoodsNeeded_Medium",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Ore Shipment (Medium)",
+       "rank": 2,
+       "payout": 63750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_LingFamilyHauling_Delivery_Nyx_MediumOreDelivery",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Multi-Point Delivery (Medium)",
+       "rank": 2,
+       "payout": 74250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_HaulCargo_1to4_SmallBits_Medium",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Multi-Point Pickup (Medium)",
+       "rank": 2,
+       "payout": 74250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_HaulCargo_4to1_SmallBitsReverse_Medium",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Cargo Relocation (Large)",
+       "rank": 3,
+       "payout": 66250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_G_LingFamilyHauling_Delivery_Nyx_RelocatePersonalEffects_Large",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Mining Goods Delivery (Large)",
+       "rank": 3,
+       "payout": 82750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_G_LingFamilyHauling_Delivery_Nyx_MiningGoodsNeeded_Large",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Ore Shipment (Large)",
+       "rank": 3,
+       "payout": 82750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_G_LingFamilyHauling_Delivery_Nyx_LargeOreDelivery",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Multi-Point Delivery (Large)",
+       "rank": 3,
+       "payout": 95000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_G_HaulCargo_1to4_SmallBits_Large",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Ling Family Hauling",
+       "title": "Ling Multi-Point Pickup (Large)",
+       "rank": 3,
+       "payout": 95000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_G_HaulCargo_4to1_SmallBitsReverse_Large",
+       "done": 0
+      }
+     ]
+    },
+    {
+     "name": "Red Wind Linehaul",
+     "ladder": [
+      {
+       "name": "Applicant",
+       "minRep": 0
+      },
+      {
+       "name": "Jr. Contractor",
+       "minRep": 350
+      },
+      {
+       "name": "Contractor",
+       "minRep": 750
+      },
+      {
+       "name": "Sr. Contractor",
+       "minRep": 1650
+      },
+      {
+       "name": "Veteran Contractor",
+       "minRep": 4800
+      },
+      {
+       "name": "Head Contractor",
+       "minRep": 10250
+      },
+      {
+       "name": "Elite Contractor",
+       "minRep": 21150
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Return Missing Box",
+       "rank": 0,
+       "payout": 33000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_RedWind_RecoverLostCargo_Agriculture_1box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Return Missing Box",
+       "rank": 0,
+       "payout": 33000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_RedWind_RecoverLostCargo_FreshFood_1box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Return Missing Box",
+       "rank": 0,
+       "payout": 33000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_RedWind_RecoverLostCargo_ProccessedFood_1box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Return Missing Box",
+       "rank": 0,
+       "payout": 33000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_RedWind_RecoverLostCargo_Eletronics_1box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Return Missing Box",
+       "rank": 0,
+       "payout": 33000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_RedWind_RecoverLostCargo_Samples_1box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Return Missing Box",
+       "rank": 0,
+       "payout": 33000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_RedWind_RecoverLostCargo_Stims_1box",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Recover Lost Cargo",
+       "rank": 0,
+       "payout": 37250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_RedWind_RecoverLostCargo_Meds_1box_24SCU",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Recover Missing Haul",
+       "rank": 0,
+       "payout": 37250,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_RedWind_RecoverLostCargo_Booze_1box_16SCU",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Lost Cargo Container",
+       "rank": 0,
+       "payout": 41250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_RedWind_RecoverLostCargo_Party_1box_32SCU",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Lost Shipment Recovery",
+       "rank": 0,
+       "payout": 41250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_RedWind_RecoverLostCargo_Fruit_3Boxes",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Lost Shipment Recovery",
+       "rank": 0,
+       "payout": 45500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_RedWind_RecoverLostCargo_FoodWater_3Boxes",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Lost Shipment Recovery",
+       "rank": 0,
+       "payout": 45500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_RedWind_RecoverLostCargo_MedicalSupplies_3Boxes",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Lost Shipment Recovery",
+       "rank": 1,
+       "payout": 41250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_RedWind_RecoverLostCargo_Medical_3Boxes",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Under-Threat Courier Run",
+       "rank": 1,
+       "payout": 44250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_L_Redwind_DeliveryUnderAttack_E",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Recover Lost Cargo",
+       "rank": 2,
+       "payout": 49750,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_RedWind_RecoverLostCargo_Food_1box_24SCU",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Recover Missing Haul",
+       "rank": 2,
+       "payout": 49750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_RedWind_RecoverLostCargo_HeartWood_1box_16SCU",
+       "done": 0
+      },
+      {
+       "guild": "transport",
+       "hall": "Red Wind Linehaul",
+       "title": "Lost Cargo Container",
+       "rank": 3,
+       "payout": 62000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_ITG_R_RedWind_RecoverLostCargo_Party_1box_32SCU",
+       "done": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "resource",
+   "name": "Resource Workers",
+   "completed": 0,
+   "halls": [
+    {
+     "name": "Adagio Holdings",
+     "ladder": [
+      {
+       "name": "Applicant",
+       "minRep": 0
+      },
+      {
+       "name": "Jr. Contractor",
+       "minRep": 350
+      },
+      {
+       "name": "Contractor",
+       "minRep": 750
+      },
+      {
+       "name": "Sr. Contractor",
+       "minRep": 1650
+      },
+      {
+       "name": "Veteran Contractor",
+       "minRep": 4800
+      },
+      {
+       "name": "Head Contractor",
+       "minRep": 10250
+      },
+      {
+       "name": "Elite Contractor",
+       "minRep": 21150
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "New Salvage Buy-In: [Ship]",
+       "rank": 0,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_SSalvage_Medium",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvage Rights Available: [Ship]",
+       "rank": 0,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_SSalvage_Easy",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvage Rights Available: [Ship]",
+       "rank": 0,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_SSalvage_VeryEasy",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Serious Salvage Offer: [Ship]",
+       "rank": 0,
+       "payout": null,
+       "estimated": false,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_SSalvage_Hard",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Cooler Collection",
+       "rank": 0,
+       "payout": 19750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_RC_Cooler",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Power Plant Collection",
+       "rank": 0,
+       "payout": 19750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_RC_PowerPlant",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Quantum Drive Collection",
+       "rank": 0,
+       "payout": 19750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_RC_QuantumDrive",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Small Supply of RMC / Components)",
+       "rank": 0,
+       "payout": 19750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_FPSSalvage_2_S01_Cooler",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Small Supply of RMC / Components)",
+       "rank": 0,
+       "payout": 19750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_FPSSalvage_2_S01_PowerP",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Small Supply of RMC / Components)",
+       "rank": 0,
+       "payout": 19750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_FPSSalvage_2_S01_QDrive",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Small Supply of RMC / Components)",
+       "rank": 0,
+       "payout": 19750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_FPSSalvage_2_S01_S02_SGun",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Small Supply of RMC / Components)",
+       "rank": 0,
+       "payout": 19750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_FPSSalvage_2_S01_ShieldG",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Shield Generator Collection",
+       "rank": 0,
+       "payout": 19750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_RC_ShieldGenerator",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvaged Cooler Pick-up",
+       "rank": 0,
+       "payout": 31500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Adagio_RC_Cooler",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvaged Power Plant Pick-up",
+       "rank": 0,
+       "payout": 31500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Adagio_RC_PowerPlant",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvaged Quantum Drive Pick-Up",
+       "rank": 0,
+       "payout": 31500,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Adagio_RC_QuantumDrive",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvaged Shield Generator Pick-up",
+       "rank": 0,
+       "payout": 31500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Adagio_RC_ShieldGenerator",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvage Order (RMC)",
+       "rank": 0,
+       "payout": 45000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_ShipSalvage_1SCU_RMC",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Small Supply of RMC)",
+       "rank": 1,
+       "payout": 54250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_SSalvage_5SCU_RMC",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Small Supply of RMC / UCM)",
+       "rank": 1,
+       "payout": 54500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_L_Adagio_SSalvage_5SCU_RMC_10SCU_CMP_15SCU_CMS_25SCU_CMC",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Med. Supply of RMC)",
+       "rank": 2,
+       "payout": 101500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Adagio_SSalvage_5SCU_RMC_3SCU_CMP",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Med. Supply of RMC)",
+       "rank": 2,
+       "payout": 108250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Adagio_SSalvage_10SCU_RMC",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Used Cooler Order",
+       "rank": 3,
+       "payout": 46750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_RC_Cooler",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Used Power Plant Order",
+       "rank": 3,
+       "payout": 46750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_RC_PowerPlant",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Used Quantum Drive Order",
+       "rank": 3,
+       "payout": 46750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_RC_QuantumDrive",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Used Shield Generator Order",
+       "rank": 3,
+       "payout": 46750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_RC_ShieldGenerator",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Med. Supply of RMC / UCM / Components)",
+       "rank": 3,
+       "payout": 172000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Adagio_SSalvage_5SCU_RMC_2SCU_CMP_2_S01_PowerP_2_S01_ShieldG",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Med. Special Order of RMC / UCM / Components)",
+       "rank": 3,
+       "payout": 280250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Adagio_SSalvage_10SCU_RMC_5SCU_CM_4_S01_ShieldG_4_S03_S04_SGun",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Lrg. Special Order of RMC / UCM / Components)",
+       "rank": 4,
+       "payout": 393750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_SSalvage_15SCU_RMC_2_S02_QDrive_2_S02_PowerP_4_MLaser_4_SHead",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Adagio Holdings",
+       "title": "Salvager Needed (Lrg. Supply of RMC / UCM / Components)",
+       "rank": 4,
+       "payout": 418000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Adagio_SSalvage_10SCU_RMC_41SCU_CM_3_S02_PowerP_3_S02_Cooler_3_S02_ShieldG_2_S02_QDrive_2_MLaser",
+       "done": 0
+      }
+     ]
+    },
+    {
+     "name": "Cornerstone Developments",
+     "ladder": [
+      {
+       "name": "Applicant",
+       "minRep": null
+      },
+      {
+       "name": "Jr. Contractor",
+       "minRep": null
+      }
+     ],
+     "ladderKnown": false,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Quick Antenna Fuse Change",
+       "rank": 0,
+       "payout": 21750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_L_Cornerstone_PowerOn-Antenna_Single_E",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Sprinkler Needs a Fuse Change",
+       "rank": 0,
+       "payout": 21750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_L_Cornerstone_PowerOn-Sprinkler_Single_E",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Help with a Mining Extractor",
+       "rank": 0,
+       "payout": 26250,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_L_Cornerstone_PowerOn-Extractor_Single_E",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Updated Status Report",
+       "rank": 0,
+       "payout": 26250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_L_Cornerstone_Diagnostics_Download_Single_E",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Diagnostic Data Needed",
+       "rank": 0,
+       "payout": 30500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_R_Cornerstone_Diagnostics_Download_Single_M",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Planetary Relay Needs Some Power",
+       "rank": 0,
+       "payout": 30500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_R_Cornerstone_PowerOn-Relay_Single_M",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Got a Few Antennas That Need Powering",
+       "rank": 0,
+       "payout": 35000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_R_Cornerstone_PowerOn-Antenna_Multi_M",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Need a Few Sprinklers Powered Up",
+       "rank": 0,
+       "payout": 35000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_R_Cornerstone_PowerOn-Sprinkler_Multi_M",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "A Few Mining Extractors Need Some Batteries",
+       "rank": 0,
+       "payout": 39250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_R_Cornerstone_PowerOn-Extractor_Multi_M",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Need Someone to Run Diagnostics",
+       "rank": 1,
+       "payout": 35000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_G_Cornerstone_Diagnostics_Download_Single_H",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Antenna Power Up Needed",
+       "rank": 1,
+       "payout": 43750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_G_Cornerstone_PowerOn-Antenna_3Locations_H",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Cornerstone Developments",
+       "title": "Need A Few Batteries Hooked Up to Relays",
+       "rank": 1,
+       "payout": 54500,
+       "estimated": true,
+       "blueprints": 10,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URWG_G_Cornerstone_PowerOn-Relay_3Location_H",
+       "done": 0
+      }
+     ]
+    },
+    {
+     "name": "Shubin Interstellar",
+     "ladder": [
+      {
+       "name": "Applicant",
+       "minRep": 0
+      },
+      {
+       "name": "Jr. Contractor",
+       "minRep": 350
+      },
+      {
+       "name": "Contractor",
+       "minRep": 750
+      },
+      {
+       "name": "Sr. Contractor",
+       "minRep": 1650
+      },
+      {
+       "name": "Veteran Contractor",
+       "minRep": 4800
+      },
+      {
+       "name": "Head Contractor",
+       "minRep": 10250
+      },
+      {
+       "name": "Elite Contractor",
+       "minRep": 21150
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Hand Minded Minerals",
+       "rank": 0,
+       "payout": 43750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_FPSMine_Nyx_IntroQuantity_Apho_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Hand Minded Minerals",
+       "rank": 0,
+       "payout": 43750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_FPSMine_Nyx_IntroQuantity_Doliv_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Vehicle Mined Materials",
+       "rank": 0,
+       "payout": 48000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_GVMine_Nyx_IntroQuantity_Feyn_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Vehicle Mined Materials",
+       "rank": 0,
+       "payout": 48000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_GVMine_Nyx_IntroQuantity_Glac_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 0,
+       "payout": 52250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_IntroQuantity_Alum_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 0,
+       "payout": 52250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_IntroQuantity_Bexa_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 0,
+       "payout": 52250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_IntroQuantity_Copp_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 0,
+       "payout": 52250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_IntroQuantity_Heph_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 0,
+       "payout": 52250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_IntroQuantity_Quar_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 0,
+       "payout": 52250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_IntroQuantity_Tin_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 0,
+       "payout": 69750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_S_Shubin_RG_SMine_Nyx_MediumQuantity_Ice_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 0,
+       "payout": 69750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_S_Shubin_RG_SMine_Nyx_MediumQuantity_Iron_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 0,
+       "payout": 69750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_S_Shubin_RG_SMine_Nyx_MediumQuantity_Sili_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Vehicle Mined Materials",
+       "rank": 1,
+       "payout": 57500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_GVMine_Nyx_IntroQuantity_Glac_Feyn_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Hand Minded Minerals",
+       "rank": 1,
+       "payout": 61000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_FPSMine_Nyx_IntroQuantity_Sad_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Agri_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Alum_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Asla_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Bexa_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Copp_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Heph_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Lara_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Tita_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Tori_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_S_Shubin_RG_SMine_Nyx_MediumQuantity_Tung_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_LowQuantity_Alum_Copp_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_LowQuantity_Alum_Copp_Tin_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_LowQuantity_Bexa_Heph_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_LowQuantity_Bexa_Heph_Quar_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 73250,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_LowQuantity_Quar_Tin_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Hand Minded Minerals",
+       "rank": 1,
+       "payout": 76500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_FPSMine_Nyx_LowQuantity_Apho_Doliv_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Hand Minded Minerals",
+       "rank": 1,
+       "payout": 86250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_FPSMine_Nyx_LowQuantity_Apho_Doliv_Sad_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Hand Minded Materials",
+       "rank": 1,
+       "payout": 95750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_FPSMine_Nyx_MediumQuantity_Apho_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Hand Minded Materials",
+       "rank": 1,
+       "payout": 95750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_FPSMine_Nyx_MediumQuantity_Dolivine_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 115750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Alum_Tori_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 115750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Bexa_Lara_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 115750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Copp_Tita_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 115750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Quar_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 115750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Tin_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 115750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_S_Shubin_RG_SMine_Nyx_MediumQuantity_Ice_Iron_Sili_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 115750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_S_Shubin_RG_SMine_Nyx_MediumQuantity_Ice_Iron_Sili_Tung_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 115750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_S_Shubin_RG_SMine_Nyx_MediumQuantity_Iron_Tung_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 1,
+       "payout": 121250,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Quar_Argi_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Vehicle Mined Materials",
+       "rank": 1,
+       "payout": 128750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_GVMine_Nyx_LowQuantity_Feyn_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Vehicle Mined Materials",
+       "rank": 1,
+       "payout": 128750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_GVMine_Nyx_LowQuantity_Glac_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Hand Minded Materials",
+       "rank": 2,
+       "payout": 110500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_FPSMine_Nyx_MediumQuantity_Sad_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Hand Minded Minerals",
+       "rank": 2,
+       "payout": 139500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Shubin_RG_FPSMine_Nyx_MediumQuantity_Apho_Doliv_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Vehicle Mined Materials",
+       "rank": 2,
+       "payout": 144750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_GVMine_Nyx_MediumQuantity_Feyn_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Vehicle Mined Materials",
+       "rank": 2,
+       "payout": 144750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_GVMine_Nyx_MediumQuantity_Glac_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Small Purchase Order: Vehicle Mined Materials",
+       "rank": 2,
+       "payout": 144750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_GVMine_Nyx_LowQuantity_Glac_Feyn_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 2,
+       "payout": 159750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Shubin_RG_SMine_Nyx_MediumQuantity_Alum_Copp_Tin_Tita_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 2,
+       "payout": 159750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Shubin_RG_SMine_Nyx_MediumQuantity_Bery_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 2,
+       "payout": 159750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Shubin_RG_SMine_Nyx_MediumQuantity_Bexa_Heph_Quar_Argi_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 2,
+       "payout": 159750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Shubin_RG_SMine_Nyx_MediumQuantity_Gold_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 2,
+       "payout": 159750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Alum_Copp_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 2,
+       "payout": 159750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Bexa_Heph_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 2,
+       "payout": 159750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Quar_Tin_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 2,
+       "payout": 159750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_S_Shubin_RG_SMine_Nyx_MediumQuantity_Bora_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 2,
+       "payout": 159750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_S_Shubin_RG_SMine_Nyx_MediumQuantity_Coru_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 2,
+       "payout": 159750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_S_Shubin_RG_SMine_Nyx_MediumQuantity_Tara_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Vehicle Mined Materials",
+       "rank": 3,
+       "payout": 185000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Shubin_RG_GVMine_Nyx_MediumQuantity_Glac_Feyn_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 3,
+       "payout": 235750,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Alum_Copp_Tin_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Ship Mined Materials",
+       "rank": 3,
+       "payout": 235750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Bexa_Heph_Quar_Hub",
+       "done": 0
+      },
+      {
+       "guild": "resource",
+       "hall": "Shubin Interstellar",
+       "title": "Med. Purchase Order: Hand Minded Minerals",
+       "rank": 3,
+       "payout": 345750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_URW_G_Shubin_RG_FPSMine_Nyx_MediumQuantity_Apho_Doliv_Sad_Hub",
+       "done": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "science",
+   "name": "Science",
+   "completed": 0,
+   "halls": [
+    {
+     "name": "Rayari Incorporated",
+     "ladder": [
+      {
+       "name": "Applicant",
+       "minRep": 0
+      },
+      {
+       "name": "Jr. Contractor",
+       "minRep": 350
+      },
+      {
+       "name": "Contractor",
+       "minRep": 750
+      },
+      {
+       "name": "Sr. Contractor",
+       "minRep": 1650
+      },
+      {
+       "name": "Veteran Contractor",
+       "minRep": 4800
+      },
+      {
+       "name": "Head Contractor",
+       "minRep": 10250
+      },
+      {
+       "name": "Elite Contractor",
+       "minRep": 21150
+      }
+     ],
+     "ladderKnown": true,
+     "completed": 0,
+     "atLeast": null,
+     "next": null,
+     "contracts": [
+      {
+       "guild": "science",
+       "hall": "Rayari Incorporated",
+       "title": "Additional Resources For Research",
+       "rank": 0,
+       "payout": 44000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_AOS_R_Rayari_Rank0_GatalaFungus",
+       "done": 0
+      },
+      {
+       "guild": "science",
+       "hall": "Rayari Incorporated",
+       "title": "Additional Resources For Research",
+       "rank": 0,
+       "payout": 44000,
+       "estimated": true,
+       "blueprints": 1,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_AOS_R_Rayari_Rank0_Puchweed",
+       "done": 0
+      },
+      {
+       "guild": "science",
+       "hall": "Rayari Incorporated",
+       "title": "Additional Resources For Research",
+       "rank": 0,
+       "payout": 97000,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_AOS_R_Rayari_Rank0_Harvestable_Single_SunestBerries",
+       "done": 0
+      },
+      {
+       "guild": "science",
+       "hall": "Rayari Incorporated",
+       "title": "Additional Resources For Research",
+       "rank": 0,
+       "payout": 97500,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_AOS_R_Rayari_Rank0_Harvestable_Single_QuasiEggs",
+       "done": 0
+      },
+      {
+       "guild": "science",
+       "hall": "Rayari Incorporated",
+       "title": "Additional Resources For Research",
+       "rank": 0,
+       "payout": 103750,
+       "estimated": true,
+       "blueprints": 0,
+       "retakeMin": null,
+       "where": [],
+       "key": "CB_AOS_R_Rayari_Rank0_Harvestable_Single_MarrockPearls",
+       "done": 0
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "active": [
+  {
+   "guild": "mercenary",
+   "hall": "Hockrow Agency",
+   "title": "Generator Demolition Contract",
+   "rank": 0,
+   "payout": 47250,
+   "estimated": true,
+   "blueprints": 1,
+   "retakeMin": null,
+   "where": [],
+   "key": "CB_MG_L_Hockrow_Sabotage_Generators_Single_E",
+   "done": 0,
+   "missionId": "44444444-4444-4444-8444-444444444444"
+  }
+ ],
+ "unknownActive": []
+}

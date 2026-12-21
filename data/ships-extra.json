@@ -1,0 +1,123 @@
+{
+ "schema": "sc-ships-extra/1",
+ "version": "5.0.0-LIVE.13468618",
+ "cellMetres": 1.25,
+ "shipCount": 2,
+ "ships": {
+  "RSI_Galaxy": {
+   "className": "RSI_Galaxy",
+   "displayName": "RSI Galaxy (Cargo Module)",
+   "isSpaceship": true,
+   "totalScu": 792,
+   "grids": [
+    {
+     "port": "hardpoint_cargo_grid_left",
+     "via": "loadout",
+     "w": 4,
+     "l": 16,
+     "h": 4,
+     "maxBox": {
+      "x": 2,
+      "y": 8,
+      "z": 2
+     }
+    },
+    {
+     "port": "hardpoint_cargo_grid_right",
+     "via": "loadout",
+     "w": 4,
+     "l": 16,
+     "h": 4,
+     "maxBox": {
+      "x": 2,
+      "y": 8,
+      "z": 2
+     }
+    },
+    {
+     "port": "hardpoint_lift/cargo_grid",
+     "via": "loadout",
+     "w": 6,
+     "l": 12,
+     "h": 3,
+     "maxBox": {
+      "x": 2,
+      "y": 8,
+      "z": 2
+     }
+    },
+    {
+     "port": "hardpoint_cargo_rear_left",
+     "via": "loadout",
+     "w": 2,
+     "l": 4,
+     "h": 4,
+     "maxBox": {
+      "x": 2,
+      "y": 4,
+      "z": 2
+     }
+    },
+    {
+     "port": "hardpoint_cargo_rear_right",
+     "via": "loadout",
+     "w": 2,
+     "l": 4,
+     "h": 4,
+     "maxBox": {
+      "x": 2,
+      "y": 4,
+      "z": 2
+     }
+    }
+   ],
+   "source": "mirror-raw",
+   "module": "rsi_galaxy_module_cargo"
+  },
+  "ANVL_Liberator": {
+   "className": "ANVL_Liberator",
+   "displayName": "Anvil Liberator",
+   "isSpaceship": true,
+   "totalScu": 400,
+   "grids": [
+    {
+     "port": "hardpoint_cargo_garage_a",
+     "via": "loadout",
+     "w": 6,
+     "l": 8,
+     "h": 4,
+     "maxBox": {
+      "x": 2,
+      "y": 8,
+      "z": 2
+     }
+    },
+    {
+     "port": "hardpoint_cargo_garage_b",
+     "via": "loadout",
+     "w": 4,
+     "l": 8,
+     "h": 4,
+     "maxBox": {
+      "x": 2,
+      "y": 8,
+      "z": 2
+     }
+    },
+    {
+     "port": "hardpoint_cargo_hangar",
+     "via": "loadout",
+     "w": 4,
+     "l": 5,
+     "h": 4,
+     "maxBox": {
+      "x": 2,
+      "y": 4,
+      "z": 2
+     }
+    }
+   ],
+   "source": "mirror-raw"
+  }
+ }
+}

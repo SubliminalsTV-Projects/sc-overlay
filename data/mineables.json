@@ -1,6 +1,6 @@
 {
  "schema": "sc-mineables/2",
- "source": "4.10.2-LIVE.12913470",
+ "source": "5.0.0-LIVE.13468618",
  "note": "Generated from the p4k datacore (entities/mineable signature arrays). Supersedes the hand-typed table, whose 26 values were all confirmed correct against this source. `contains` lists what a shared signature can be — a read at that value cannot narrow it.",
  "maxCluster": 6,
  "gemMaxCluster": 1,
@@ -44,6 +44,10 @@
  ],
  "debrisAmbiguous": [
   {
+   "signature": 8000,
+   "rock": "Savrilium"
+  },
+  {
    "signature": 16000,
    "rock": "Savrilium"
   },
@@ -61,11 +65,14 @@
    "Degnous",
    "Flareweed",
    "Fotia",
+   "Galatafungus",
    "Golden Medmon",
    "Heart of the Woods",
    "Molina Mold",
    "Pingala",
    "Pitambu",
+   "Populus 01 Stump A",
+   "Pouchweed",
    "Prota",
    "Ranta Dung",
    "Revenant",
@@ -104,6 +111,188 @@
   "stanton4c": "Euterpe"
  },
  "rocks": [
+  {
+   "name": "Savrilium",
+   "rarity": "Legendary",
+   "base": 1600,
+   "sigs": [
+    1600,
+    3200,
+    4800,
+    6400,
+    8000,
+    9600
+   ]
+  },
+  {
+   "name": "Beryl",
+   "rarity": "Rare",
+   "base": 1770,
+   "sigs": [
+    1770,
+    3540,
+    5310,
+    7080,
+    8850,
+    10620
+   ]
+  },
+  {
+   "name": "Gold",
+   "rarity": "Rare",
+   "base": 1782,
+   "sigs": [
+    1782,
+    3564,
+    5346,
+    7128,
+    8910,
+    10692
+   ]
+  },
+  {
+   "name": "Bexalite",
+   "rarity": "Rare",
+   "base": 1800,
+   "sigs": [
+    1800,
+    3600,
+    5400,
+    7200,
+    9000,
+    10800
+   ]
+  },
+  {
+   "name": "Laranite",
+   "rarity": "Uncommon",
+   "base": 1912,
+   "sigs": [
+    1912,
+    3824,
+    5736,
+    7648,
+    9560,
+    11472
+   ]
+  },
+  {
+   "name": "Aslarite",
+   "rarity": "Uncommon",
+   "base": 1920,
+   "sigs": [
+    1920,
+    3840,
+    5760,
+    7680,
+    9600,
+    11520
+   ]
+  },
+  {
+   "name": "Titanium",
+   "rarity": "Uncommon",
+   "base": 1927,
+   "sigs": [
+    1927,
+    3854,
+    5781,
+    7708,
+    9635,
+    11562
+   ]
+  },
+  {
+   "name": "Agricium",
+   "rarity": "Uncommon",
+   "base": 1942,
+   "sigs": [
+    1942,
+    3884,
+    5826,
+    7768,
+    9710,
+    11652
+   ]
+  },
+  {
+   "name": "Torite",
+   "rarity": "Uncommon",
+   "base": 1950,
+   "sigs": [
+    1950,
+    3900,
+    5850,
+    7800,
+    9750,
+    11700
+   ]
+  },
+  {
+   "name": "Hephaestanite",
+   "rarity": "Common",
+   "base": 2090,
+   "sigs": [
+    2090,
+    4180,
+    6270,
+    8360,
+    10450,
+    12540
+   ]
+  },
+  {
+   "name": "Tin",
+   "rarity": "Common",
+   "base": 2098,
+   "sigs": [
+    2098,
+    4196,
+    6294,
+    8392,
+    10490,
+    12588
+   ]
+  },
+  {
+   "name": "Quartz",
+   "rarity": "Common",
+   "base": 2105,
+   "sigs": [
+    2105,
+    4210,
+    6315,
+    8420,
+    10525,
+    12630
+   ]
+  },
+  {
+   "name": "Copper",
+   "rarity": "Common",
+   "base": 2120,
+   "sigs": [
+    2120,
+    4240,
+    6360,
+    8480,
+    10600,
+    12720
+   ]
+  },
+  {
+   "name": "Aluminum",
+   "rarity": "Common",
+   "base": 2142,
+   "sigs": [
+    2142,
+    4284,
+    6426,
+    8568,
+    10710,
+    12852
+   ]
+  },
   {
    "name": "Hand-mined Gem",
    "rarity": "Gem",
@@ -463,6 +652,104 @@
   }
  ],
  "index": {
+  "1600": [
+   {
+    "name": "Savrilium",
+    "rarity": "Legendary",
+    "count": 1
+   }
+  ],
+  "1770": [
+   {
+    "name": "Beryl",
+    "rarity": "Rare",
+    "count": 1
+   }
+  ],
+  "1782": [
+   {
+    "name": "Gold",
+    "rarity": "Rare",
+    "count": 1
+   }
+  ],
+  "1800": [
+   {
+    "name": "Bexalite",
+    "rarity": "Rare",
+    "count": 1
+   }
+  ],
+  "1912": [
+   {
+    "name": "Laranite",
+    "rarity": "Uncommon",
+    "count": 1
+   }
+  ],
+  "1920": [
+   {
+    "name": "Aslarite",
+    "rarity": "Uncommon",
+    "count": 1
+   }
+  ],
+  "1927": [
+   {
+    "name": "Titanium",
+    "rarity": "Uncommon",
+    "count": 1
+   }
+  ],
+  "1942": [
+   {
+    "name": "Agricium",
+    "rarity": "Uncommon",
+    "count": 1
+   }
+  ],
+  "1950": [
+   {
+    "name": "Torite",
+    "rarity": "Uncommon",
+    "count": 1
+   }
+  ],
+  "2090": [
+   {
+    "name": "Hephaestanite",
+    "rarity": "Common",
+    "count": 1
+   }
+  ],
+  "2098": [
+   {
+    "name": "Tin",
+    "rarity": "Common",
+    "count": 1
+   }
+  ],
+  "2105": [
+   {
+    "name": "Quartz",
+    "rarity": "Common",
+    "count": 1
+   }
+  ],
+  "2120": [
+   {
+    "name": "Copper",
+    "rarity": "Common",
+    "count": 1
+   }
+  ],
+  "2142": [
+   {
+    "name": "Aluminum",
+    "rarity": "Common",
+    "count": 1
+   }
+  ],
   "3000": [
    {
     "name": "Hand-mined Gem",
@@ -498,6 +785,11 @@
    {
     "name": "Savrilium",
     "rarity": "Legendary",
+    "count": 2
+   },
+   {
+    "name": "Savrilium",
+    "rarity": "Legendary",
     "count": 1
    }
   ],
@@ -526,6 +818,11 @@
    {
     "name": "Beryl",
     "rarity": "Rare",
+    "count": 2
+   },
+   {
+    "name": "Beryl",
+    "rarity": "Rare",
     "count": 1
    }
   ],
@@ -534,6 +831,13 @@
     "name": "Taranite",
     "rarity": "Rare",
     "count": 1
+   }
+  ],
+  "3564": [
+   {
+    "name": "Gold",
+    "rarity": "Rare",
+    "count": 2
    }
   ],
   "3570": [
@@ -554,7 +858,19 @@
    {
     "name": "Bexalite",
     "rarity": "Rare",
+    "count": 2
+   },
+   {
+    "name": "Bexalite",
+    "rarity": "Rare",
     "count": 1
+   }
+  ],
+  "3824": [
+   {
+    "name": "Laranite",
+    "rarity": "Uncommon",
+    "count": 2
    }
   ],
   "3825": [
@@ -568,7 +884,19 @@
    {
     "name": "Aslarite",
     "rarity": "Uncommon",
+    "count": 2
+   },
+   {
+    "name": "Aslarite",
+    "rarity": "Uncommon",
     "count": 1
+   }
+  ],
+  "3854": [
+   {
+    "name": "Titanium",
+    "rarity": "Uncommon",
+    "count": 2
    }
   ],
   "3855": [
@@ -585,6 +913,13 @@
     "count": 1
    }
   ],
+  "3884": [
+   {
+    "name": "Agricium",
+    "rarity": "Uncommon",
+    "count": 2
+   }
+  ],
   "3885": [
    {
     "name": "Agricium",
@@ -596,10 +931,20 @@
    {
     "name": "Torite",
     "rarity": "Uncommon",
+    "count": 2
+   },
+   {
+    "name": "Torite",
+    "rarity": "Uncommon",
     "count": 1
    }
   ],
   "4180": [
+   {
+    "name": "Hephaestanite",
+    "rarity": "Common",
+    "count": 2
+   },
    {
     "name": "Hephaestanite",
     "rarity": "Common",
@@ -613,7 +958,19 @@
     "count": 1
    }
   ],
+  "4196": [
+   {
+    "name": "Tin",
+    "rarity": "Common",
+    "count": 2
+   }
+  ],
   "4210": [
+   {
+    "name": "Quartz",
+    "rarity": "Common",
+    "count": 2
+   },
    {
     "name": "Quartz",
     "rarity": "Common",
@@ -628,6 +985,11 @@
    }
   ],
   "4240": [
+   {
+    "name": "Copper",
+    "rarity": "Common",
+    "count": 2
+   },
    {
     "name": "Copper",
     "rarity": "Common",
@@ -648,6 +1010,13 @@
     "count": 1
    }
   ],
+  "4284": [
+   {
+    "name": "Aluminum",
+    "rarity": "Common",
+    "count": 2
+   }
+  ],
   "4285": [
    {
     "name": "Aluminum",
@@ -662,11 +1031,102 @@
     "count": 1
    }
   ],
+  "4800": [
+   {
+    "name": "Savrilium",
+    "rarity": "Legendary",
+    "count": 3
+   }
+  ],
+  "5310": [
+   {
+    "name": "Beryl",
+    "rarity": "Rare",
+    "count": 3
+   }
+  ],
+  "5346": [
+   {
+    "name": "Gold",
+    "rarity": "Rare",
+    "count": 3
+   }
+  ],
+  "5400": [
+   {
+    "name": "Bexalite",
+    "rarity": "Rare",
+    "count": 3
+   }
+  ],
+  "5736": [
+   {
+    "name": "Laranite",
+    "rarity": "Uncommon",
+    "count": 3
+   }
+  ],
+  "5760": [
+   {
+    "name": "Aslarite",
+    "rarity": "Uncommon",
+    "count": 3
+   }
+  ],
+  "5781": [
+   {
+    "name": "Titanium",
+    "rarity": "Uncommon",
+    "count": 3
+   }
+  ],
+  "5826": [
+   {
+    "name": "Agricium",
+    "rarity": "Uncommon",
+    "count": 3
+   }
+  ],
+  "5850": [
+   {
+    "name": "Torite",
+    "rarity": "Uncommon",
+    "count": 3
+   }
+  ],
+  "6270": [
+   {
+    "name": "Hephaestanite",
+    "rarity": "Common",
+    "count": 3
+   }
+  ],
+  "6294": [
+   {
+    "name": "Tin",
+    "rarity": "Common",
+    "count": 3
+   }
+  ],
+  "6315": [
+   {
+    "name": "Quartz",
+    "rarity": "Common",
+    "count": 3
+   }
+  ],
   "6340": [
    {
     "name": "Quantainium",
     "rarity": "Legendary",
     "count": 2
+   }
+  ],
+  "6360": [
+   {
+    "name": "Copper",
+    "rarity": "Common",
+    "count": 3
    }
   ],
   "6370": [
@@ -680,7 +1140,19 @@
    {
     "name": "Savrilium",
     "rarity": "Legendary",
+    "count": 4
+   },
+   {
+    "name": "Savrilium",
+    "rarity": "Legendary",
     "count": 2
+   }
+  ],
+  "6426": [
+   {
+    "name": "Aluminum",
+    "rarity": "Common",
+    "count": 3
    }
   ],
   "6740": [
@@ -708,6 +1180,11 @@
    {
     "name": "Beryl",
     "rarity": "Rare",
+    "count": 4
+   },
+   {
+    "name": "Beryl",
+    "rarity": "Rare",
     "count": 2
    }
   ],
@@ -716,6 +1193,13 @@
     "name": "Taranite",
     "rarity": "Rare",
     "count": 2
+   }
+  ],
+  "7128": [
+   {
+    "name": "Gold",
+    "rarity": "Rare",
+    "count": 4
    }
   ],
   "7140": [
@@ -736,7 +1220,19 @@
    {
     "name": "Bexalite",
     "rarity": "Rare",
+    "count": 4
+   },
+   {
+    "name": "Bexalite",
+    "rarity": "Rare",
     "count": 2
+   }
+  ],
+  "7648": [
+   {
+    "name": "Laranite",
+    "rarity": "Uncommon",
+    "count": 4
    }
   ],
   "7650": [
@@ -750,7 +1246,19 @@
    {
     "name": "Aslarite",
     "rarity": "Uncommon",
+    "count": 4
+   },
+   {
+    "name": "Aslarite",
+    "rarity": "Uncommon",
     "count": 2
+   }
+  ],
+  "7708": [
+   {
+    "name": "Titanium",
+    "rarity": "Uncommon",
+    "count": 4
    }
   ],
   "7710": [
@@ -767,6 +1275,13 @@
     "count": 2
    }
   ],
+  "7768": [
+   {
+    "name": "Agricium",
+    "rarity": "Uncommon",
+    "count": 4
+   }
+  ],
   "7770": [
    {
     "name": "Agricium",
@@ -778,10 +1293,27 @@
    {
     "name": "Torite",
     "rarity": "Uncommon",
+    "count": 4
+   },
+   {
+    "name": "Torite",
+    "rarity": "Uncommon",
     "count": 2
    }
   ],
+  "8000": [
+   {
+    "name": "Savrilium",
+    "rarity": "Legendary",
+    "count": 5
+   }
+  ],
   "8360": [
+   {
+    "name": "Hephaestanite",
+    "rarity": "Common",
+    "count": 4
+   },
    {
     "name": "Hephaestanite",
     "rarity": "Common",
@@ -795,7 +1327,19 @@
     "count": 2
    }
   ],
+  "8392": [
+   {
+    "name": "Tin",
+    "rarity": "Common",
+    "count": 4
+   }
+  ],
   "8420": [
+   {
+    "name": "Quartz",
+    "rarity": "Common",
+    "count": 4
+   },
    {
     "name": "Quartz",
     "rarity": "Common",
@@ -810,6 +1354,11 @@
    }
   ],
   "8480": [
+   {
+    "name": "Copper",
+    "rarity": "Common",
+    "count": 4
+   },
    {
     "name": "Copper",
     "rarity": "Common",
@@ -830,6 +1379,13 @@
     "count": 2
    }
   ],
+  "8568": [
+   {
+    "name": "Aluminum",
+    "rarity": "Common",
+    "count": 4
+   }
+  ],
   "8570": [
    {
     "name": "Aluminum",
@@ -842,6 +1398,27 @@
     "name": "Ice",
     "rarity": "Common",
     "count": 2
+   }
+  ],
+  "8850": [
+   {
+    "name": "Beryl",
+    "rarity": "Rare",
+    "count": 5
+   }
+  ],
+  "8910": [
+   {
+    "name": "Gold",
+    "rarity": "Rare",
+    "count": 5
+   }
+  ],
+  "9000": [
+   {
+    "name": "Bexalite",
+    "rarity": "Rare",
+    "count": 5
    }
   ],
   "9510": [
@@ -858,11 +1435,49 @@
     "count": 3
    }
   ],
+  "9560": [
+   {
+    "name": "Laranite",
+    "rarity": "Uncommon",
+    "count": 5
+   }
+  ],
   "9600": [
    {
     "name": "Savrilium",
     "rarity": "Legendary",
+    "count": 6
+   },
+   {
+    "name": "Aslarite",
+    "rarity": "Uncommon",
+    "count": 5
+   },
+   {
+    "name": "Savrilium",
+    "rarity": "Legendary",
     "count": 3
+   }
+  ],
+  "9635": [
+   {
+    "name": "Titanium",
+    "rarity": "Uncommon",
+    "count": 5
+   }
+  ],
+  "9710": [
+   {
+    "name": "Agricium",
+    "rarity": "Uncommon",
+    "count": 5
+   }
+  ],
+  "9750": [
+   {
+    "name": "Torite",
+    "rarity": "Uncommon",
+    "count": 5
    }
   ],
   "10110": [
@@ -886,7 +1501,40 @@
     "count": 3
    }
   ],
+  "10450": [
+   {
+    "name": "Hephaestanite",
+    "rarity": "Common",
+    "count": 5
+   }
+  ],
+  "10490": [
+   {
+    "name": "Tin",
+    "rarity": "Common",
+    "count": 5
+   }
+  ],
+  "10525": [
+   {
+    "name": "Quartz",
+    "rarity": "Common",
+    "count": 5
+   }
+  ],
+  "10600": [
+   {
+    "name": "Copper",
+    "rarity": "Common",
+    "count": 5
+   }
+  ],
   "10620": [
+   {
+    "name": "Beryl",
+    "rarity": "Rare",
+    "count": 6
+   },
    {
     "name": "Beryl",
     "rarity": "Rare",
@@ -900,7 +1548,19 @@
     "count": 3
    }
   ],
+  "10692": [
+   {
+    "name": "Gold",
+    "rarity": "Rare",
+    "count": 6
+   }
+  ],
   "10710": [
+   {
+    "name": "Aluminum",
+    "rarity": "Common",
+    "count": 5
+   },
    {
     "name": "Borase",
     "rarity": "Rare",
@@ -918,7 +1578,19 @@
    {
     "name": "Bexalite",
     "rarity": "Rare",
+    "count": 6
+   },
+   {
+    "name": "Bexalite",
+    "rarity": "Rare",
     "count": 3
+   }
+  ],
+  "11472": [
+   {
+    "name": "Laranite",
+    "rarity": "Uncommon",
+    "count": 6
    }
   ],
   "11475": [
@@ -932,7 +1604,19 @@
    {
     "name": "Aslarite",
     "rarity": "Uncommon",
+    "count": 6
+   },
+   {
+    "name": "Aslarite",
+    "rarity": "Uncommon",
     "count": 3
+   }
+  ],
+  "11562": [
+   {
+    "name": "Titanium",
+    "rarity": "Uncommon",
+    "count": 6
    }
   ],
   "11565": [
@@ -949,6 +1633,13 @@
     "count": 3
    }
   ],
+  "11652": [
+   {
+    "name": "Agricium",
+    "rarity": "Uncommon",
+    "count": 6
+   }
+  ],
   "11655": [
    {
     "name": "Agricium",
@@ -960,10 +1651,20 @@
    {
     "name": "Torite",
     "rarity": "Uncommon",
+    "count": 6
+   },
+   {
+    "name": "Torite",
+    "rarity": "Uncommon",
     "count": 3
    }
   ],
   "12540": [
+   {
+    "name": "Hephaestanite",
+    "rarity": "Common",
+    "count": 6
+   },
    {
     "name": "Hephaestanite",
     "rarity": "Common",
@@ -977,7 +1678,19 @@
     "count": 3
    }
   ],
+  "12588": [
+   {
+    "name": "Tin",
+    "rarity": "Common",
+    "count": 6
+   }
+  ],
   "12630": [
+   {
+    "name": "Quartz",
+    "rarity": "Common",
+    "count": 6
+   },
    {
     "name": "Quartz",
     "rarity": "Common",
@@ -999,6 +1712,11 @@
    }
   ],
   "12720": [
+   {
+    "name": "Copper",
+    "rarity": "Common",
+    "count": 6
+   },
    {
     "name": "Copper",
     "rarity": "Common",
@@ -1031,6 +1749,13 @@
     "name": "Iron",
     "rarity": "Common",
     "count": 3
+   }
+  ],
+  "12852": [
+   {
+    "name": "Aluminum",
+    "rarity": "Common",
+    "count": 6
    }
   ],
   "12855": [

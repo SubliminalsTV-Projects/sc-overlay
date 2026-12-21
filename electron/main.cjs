@@ -129,6 +129,7 @@ let battagliaVisible = false; // is the in-canvas Battaglia grind tracker curren
 let haulingVisible = false; // is the in-canvas Hauling optimiser currently shown
 let logViewVisible = false; // is the in-canvas Log View (raw game.log tail) currently shown
 let verseFinderVisible = false; // is the in-canvas Verse Finder (item shop lookup) currently shown
+let guildsVisible = false; // is the in-canvas Guild Contracts widget currently shown
 let chatVisible = false; // is the in-canvas social Chat widget shown (also gates the sidecar's chat socket)
 // Fade the whole overlay while you're actually playing. 1 = the feature is OFF, which is the
 // default, so no existing user's overlay changes appearance until they ask for it.
@@ -767,6 +768,7 @@ function createOverlay() {
     sendHaulingVisible({ on: haulingVisible, initial: true });
     sendLogViewVisible({ on: logViewVisible, initial: true });
     sendVerseFinderVisible({ on: verseFinderVisible, initial: true });
+    sendGuildsVisible({ on: guildsVisible, initial: true });
     sendChatVisible({ on: chatVisible, initial: true });
     sendConfigWidgetVisible({ on: configWidgetVisible, initial: true });
     sendWebViewVisible({ on: webViewVisible, initial: true });
@@ -791,6 +793,10 @@ function createOverlay() {
   overlay.on("blur", () => { sendFocus(false); applyOverlayOpacity(); });
   applyOverlayOpacity();
   overlay.on("closed", () => {
+    // Same reason as setOverlayEnabled(false): the view and its masks belong to this window.
+    destroyWebView();
+    maskArrange = maskModal = maskChrome = false;
+    webViewMasked = false;
     overlay = null;
     overlayLoaded = false;
   });
@@ -990,7 +996,7 @@ function sendMiningVisible(state) {
 }
 // Push widget on/off state to the in-overlay hub checkboxes (kept in sync with the tray).
 function pushWidgetStates() {
-  try { if (overlay && !overlay.isDestroyed()) overlay.webContents.send("overlay:widget-states", { mining: miningVisible, notepad: notepadVisible, twitchChat: twitchChatVisible, scFeed: scFeedVisible, unlockAlert: unlockAlertVisible, party: partyVisible, battaglia: battagliaVisible, hauling: haulingVisible, logView: logViewVisible, verseFinder: verseFinderVisible, chat: chatVisible, webView: webViewVisible, bindingChart: bindingChartVisible, config: configWidgetVisible }); }
+  try { if (overlay && !overlay.isDestroyed()) overlay.webContents.send("overlay:widget-states", { mining: miningVisible, notepad: notepadVisible, twitchChat: twitchChatVisible, scFeed: scFeedVisible, unlockAlert: unlockAlertVisible, party: partyVisible, battaglia: battagliaVisible, hauling: haulingVisible, logView: logViewVisible, verseFinder: verseFinderVisible, guilds: guildsVisible, chat: chatVisible, webView: webViewVisible, bindingChart: bindingChartVisible, config: configWidgetVisible }); }
   catch { /* renderer gone */ }
 }
 // The Notepad widget is a plain in-canvas iframe (no auto-show / SSE), so its visibility is a
@@ -1146,6 +1152,21 @@ function setVerseFinderVisible(on) {
   refreshTray();
 }
 function toggleVerseFinder() { setVerseFinderVisible(!verseFinderVisible); }
+
+// Guild Contracts - the 5.0 Career Board contracts. Same shell-owned visibility as the widgets
+// above; no text field, so nothing to release on hide.
+function sendGuildsVisible(state) {
+  try { if (overlay && !overlay.isDestroyed()) overlay.webContents.send("overlay:guilds-visible", state); }
+  catch { /* renderer gone */ }
+}
+function setGuildsVisible(on) {
+  guildsVisible = !!on;
+  sendGuildsVisible({ on: guildsVisible });
+  postConfig({ guildsOpen: guildsVisible }); // remember open/closed for next launch
+  pushWidgetStates();
+  refreshTray();
+}
+function toggleGuilds() { setGuildsVisible(!guildsVisible); }
 
 // Settings as a canvas widget — same shell-owned visibility contract as every widget above.
 // The standalone settings WINDOW (openConfig) stays: the first-run wizard deep-links into it and
@@ -1328,6 +1349,7 @@ const WIDGET_TOGGLES = {
   hauling: () => toggleHauling(),
   logView: () => toggleLogView(),
   verseFinder: () => toggleVerseFinder(),
+  guilds: () => toggleGuilds(),
   chat: () => toggleChat(),
   webView: () => toggleWebView(),
   bindingChart: () => toggleBindingChart(),
@@ -1485,6 +1507,10 @@ function setOverlayEnabled(on) {
   } else {
     moveMode = false;
     if (overlay) {
+      // The Web Page view is a child of THIS window. Drop it with the window, or the next F3 builds
+      // a new window while `webView` still points at the orphan: ensureWebView() sees it and never
+      // attaches a view to the new window, so the widget shows an empty frame until a full restart.
+      destroyWebView();
       overlay.destroy();
       overlay = null;
     }
@@ -1828,6 +1854,7 @@ function refreshTray() {
       { label: "Hauling", type: "checkbox", checked: haulingVisible, click: toggleHauling },
       { label: "Log", type: "checkbox", checked: logViewVisible, click: toggleLogView },
       { label: "Verse Finder", type: "checkbox", checked: verseFinderVisible, click: toggleVerseFinder },
+      { label: "Guild Contracts", type: "checkbox", checked: guildsVisible, click: toggleGuilds },
       { label: "Chat", type: "checkbox", checked: chatVisible, click: toggleChat },
       { label: "Web Page", type: "checkbox", checked: webViewVisible, click: toggleWebView },
       { label: "Infographic Viewer", type: "checkbox", checked: bindingChartVisible, click: toggleBindingChart },
@@ -1998,6 +2025,7 @@ if (!app.requestSingleInstanceLock()) {
       haulingVisible = c.haulingOpen === true;
       logViewVisible = c.logViewOpen === true;
       verseFinderVisible = c.verseFinderOpen === true;
+      guildsVisible = c.guildsOpen === true;
       chatVisible = c.chatOpen === true;
       webViewVisible = c.webViewOpen === true;
       bindingChartVisible = c.bindingChartOpen === true;
@@ -2310,7 +2338,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     return { x: canvasOffset.x, y: canvasOffset.y, scale: canvasScale };
   });
-  ipcMain.handle("app:widget-states", () => ({ mining: miningVisible, notepad: notepadVisible, twitchChat: twitchChatVisible, scFeed: scFeedVisible, unlockAlert: unlockAlertVisible, party: partyVisible, battaglia: battagliaVisible, hauling: haulingVisible, logView: logViewVisible, verseFinder: verseFinderVisible, chat: chatVisible, webView: webViewVisible, bindingChart: bindingChartVisible, config: configWidgetVisible }));
+  ipcMain.handle("app:widget-states", () => ({ mining: miningVisible, notepad: notepadVisible, twitchChat: twitchChatVisible, scFeed: scFeedVisible, unlockAlert: unlockAlertVisible, party: partyVisible, battaglia: battagliaVisible, hauling: haulingVisible, logView: logViewVisible, verseFinder: verseFinderVisible, guilds: guildsVisible, chat: chatVisible, webView: webViewVisible, bindingChart: bindingChartVisible, config: configWidgetVisible }));
   ipcMain.on("app:set-mining", (_e, on) => {
     if (on) { miningAutoSuppress = 0; setMiningVisible(true); }
     else setMiningVisible(false, { manual: true });
@@ -2324,6 +2352,7 @@ if (!app.requestSingleInstanceLock()) {
   ipcMain.on("app:set-hauling", (_e, on) => setHaulingVisible(!!on));
   ipcMain.on("app:set-logview", (_e, on) => setLogViewVisible(!!on));
   ipcMain.on("app:set-versefinder", (_e, on) => setVerseFinderVisible(!!on));
+  ipcMain.on("app:set-guilds", (_e, on) => setGuildsVisible(!!on));
   ipcMain.on("app:set-chat", (_e, on) => setChatVisible(!!on));
   ipcMain.on("app:set-config", (_e, on) => setConfigWidgetVisible(!!on));
   // SC Feed alert tone picker, mirroring mining:pick-tone (renderers can't open OS dialogs).

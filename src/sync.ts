@@ -11,6 +11,8 @@
  * Offline-safe: debounced, retries on the next tick, disables on a rejected token,
  * never throws into the caller.
  */
+import { isLiveEnvTag } from "./game-env.js";
+
 const SYNC_PATH = "/api/sc/sync";
 const DEBOUNCE_MS = 1500;
 
@@ -26,6 +28,11 @@ export interface SyncSnapshot {
    *  source = how it was acquired — see SyncSource. */
   got: { uuid: string; unlockedAt: string | null; source: SyncSource }[];
   mission: { debugName: string; patch: string } | null;
+  /** The game server the log belongs to (`Environment:` in the Game.log header): null or "PUB" is
+   *  LIVE, anything else is a test server. 🔑 PTU MODE: a non-LIVE snapshot is NEVER sent — the
+   *  website holds the LIVE collection only (Sub, 2026-12-04). Sent in the body too, so the site
+   *  can refuse one even from a build that skipped this gate. */
+  env: string | null;
 }
 
 export class SiteSync {
@@ -37,6 +44,8 @@ export class SiteSync {
   private dirty = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private flushing = false;
+  /** Logged once per PTU stretch, not once per change. */
+  private heldForTestServer = false;
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
@@ -80,6 +89,17 @@ export class SiteSync {
     this.flushing = true;
     this.dirty = false;
     const snap = this.provider!();
+    // 🔑 PTU MODE. Every push is an authoritative REPLACE, so a test-server snapshot would not only
+    // add PTU unlocks to the website — it would swap the player's whole LIVE collection for it.
+    // Dropped here, at the one place a push is built, rather than at any of the call sites. The
+    // tracker emits "change" when the log flips back to LIVE, which marks this dirty again.
+    if (!isLiveEnvTag(snap.env)) {
+      if (!this.heldForTestServer) console.log(`[sync] held: the game is on ${snap.env}, not LIVE — nothing is sent to subliminal.gg`);
+      this.heldForTestServer = true;
+      this.flushing = false;
+      return;
+    }
+    this.heldForTestServer = false;
     try {
       const res = await fetch(`${this.baseUrl}${SYNC_PATH}`, {
         method: "POST",
@@ -92,6 +112,7 @@ export class SiteSync {
           replace: true, // authoritative full-state — server swaps the log collection
           currentMission: snap.mission?.debugName ?? "",
           patch: snap.mission?.patch ?? "",
+          env: snap.env ?? "PUB",
         }),
       });
       if (res.status === 401) {

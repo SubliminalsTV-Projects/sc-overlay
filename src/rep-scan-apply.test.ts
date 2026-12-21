@@ -27,12 +27,13 @@ const GUILD = "BountyHunter_BountyHuntersGuild";
 const GIVER = "Bounty Hunters Guild";
 
 /** The real shipped ladder, so the bands under test are the game's own, not invented ones.
- *  Not Eligible -1000 | Applicant 0 | Probationary 1 | Junior 3000 | Guild 10000 |
- *  Senior 40000 | Veteran 200000 | Steward 480000 */
+ *  Not Eligible -1000 | Applicant 0 | Probationary 500 | Junior 1050 | Guild 2100 |
+ *  Senior 17200 | Veteran 53750 | Steward 128550   (5.0.0-LIVE.13468618; 4.10 was 1/3000/10000/
+ *  40000/200000/480000 — 5.0 rescaled every ladder) */
 const scopes = JSON.parse(readFileSync("data/rep-scopes.json", "utf8")).scopes;
 const ladder: { minRep: number; name: string }[] = scopes[GUILD].ranks;
 check("the fixture ladder is the REAL shipped one, not a hand-written copy",
-  ladder.length === 8 && ladder[2].minRep === 1 && ladder[3].minRep === 3000,
+  ladder.length === 8 && ladder[2].minRep === 500 && ladder[3].minRep === 1050,
   `[${ladder.length} ranks, rank2=${ladder[2]?.minRep}, rank3=${ladder[3]?.minRep}]`);
 
 function tracker(): MissionTracker {
@@ -69,12 +70,12 @@ function tracker(): MissionTracker {
 // ── The band, and interpolating inside it ────────────────────────────────────
 {
   const t = tracker();
-  // Rank 2 spans [1, 3000). A bar 19% full — the figure measured off Sub's own PTU still.
+  // Rank 2 spans [500, 1050). A bar 19% full — the figure measured off Sub's own PTU still.
   const r = t.applyRepScan(GIVER, GUILD, 2, 0.19)!;
   check("a scan applies at all", !!r && r.applied === true);
-  check("the band is the ladder's own", r.floor === 1 && r.ceiling === 3000,
+  check("the band is the ladder's own", r.floor === 500 && r.ceiling === 1050,
     `[${r.floor}..${r.ceiling}]`);
-  check("19% of [1,3000) is stored, not the floor", r.after === 571, `[${r.after}]`);
+  check("19% of [500,1050) is stored, not the floor", r.after === 605, `[${r.after}]`);
   check("...and it is flagged as an estimate", r.estimated === true);
   check("an estimate can NEVER leave its own band", r.after >= r.floor && r.after < r.ceiling!,
     `[${r.after} in ${r.floor}..${r.ceiling}]`);
@@ -85,8 +86,8 @@ function tracker(): MissionTracker {
   const t = tracker();
   let outside = 0, wrongRank = 0;
   for (let i = 0; i <= 100; i++) {
-    const r = t.applyRepScan(GIVER, GUILD, 4, i / 100)!;   // rank 4 spans [10000, 40000)
-    if (r.after < 10000 || r.after >= 40000) outside++;
+    const r = t.applyRepScan(GIVER, GUILD, 4, i / 100)!;   // rank 4 spans [2100, 17200)
+    if (r.after < 2100 || r.after >= 17200) outside++;
     // Which rank would the stored number read back as?
     let back = 0;
     for (let k = 0; k < ladder.length; k++) if (r.after >= Math.max(0, ladder[k].minRep)) back = k;
@@ -100,7 +101,7 @@ function tracker(): MissionTracker {
   // Anti-aliasing can measure a full bar slightly over 1. It must not tip into the next rank.
   const t = tracker();
   const r = t.applyRepScan(GIVER, GUILD, 2, 1.04)!;
-  check("an over-full bar is clamped below the next rank's floor", r.after === 2999,
+  check("an over-full bar is clamped below the next rank's floor", r.after === 1049,
     `[${r.after}, ceiling ${r.ceiling}]`);
 }
 
@@ -110,7 +111,7 @@ function tracker(): MissionTracker {
   // The app has over-counted badly — it thinks the player is a Senior Guild Member.
   t.repWitnessed.set(GIVER, { scope: GUILD, sum: 55_000 });
   const r = (t as unknown as MissionTracker).applyRepScan(GIVER, GUILD, 2, 0.19)!;
-  check("a scan LOWERS an over-counted total", r.outcome === "lowered" && r.after === 571,
+  check("a scan LOWERS an over-counted total", r.outcome === "lowered" && r.after === 605,
     `[${r.before} -> ${r.after}]`);
   check("...which is the case max()-of-lower-bounds could never fix", r.after < r.before);
 }
@@ -118,7 +119,7 @@ function tracker(): MissionTracker {
   const t = tracker();
   // Fresh install, app has seen nothing, player is really a Guild Member.
   const r = t.applyRepScan(GIVER, GUILD, 4, 0.5)!;
-  check("a scan RAISES a total the app never saw", r.outcome === "raised" && r.after === 25_000,
+  check("a scan RAISES a total the app never saw", r.outcome === "raised" && r.after === 9_650,
     `[${r.before} -> ${r.after}]`);
 }
 
@@ -127,7 +128,7 @@ function tracker(): MissionTracker {
   const t = tracker();
   const r = t.applyRepScan(GIVER, GUILD, 7, 0.5)!;   // Guild Steward — the top rank
   check("the top rank has no ceiling to interpolate into, so it takes the floor",
-    r.ceiling === null && r.after === 480_000 && r.estimated === false, `[${r.after}]`);
+    r.ceiling === null && r.after === 128_550 && r.estimated === false, `[${r.after}]`);
 }
 {
   const t = tracker();
@@ -141,9 +142,9 @@ function tracker(): MissionTracker {
   const t = tracker();
   const noBar = t.applyRepScan(GIVER, GUILD, 2, null)!;
   check("with no bar reading it falls back to the floor and says so",
-    noBar.after === 1 && noBar.estimated === false, `[${noBar.after}]`);
+    noBar.after === 500 && noBar.estimated === false, `[${noBar.after}]`);
   const nan = t.applyRepScan(GIVER, GUILD, 2, NaN)!;
-  check("a NaN bar reading does not produce a NaN total", nan.after === 1, `[${nan.after}]`);
+  check("a NaN bar reading does not produce a NaN total", nan.after === 500, `[${nan.after}]`);
 }
 {
   const t = tracker();
@@ -160,7 +161,7 @@ function tracker(): MissionTracker {
   const t2 = tracker();
   const back = (t2 as unknown as { repWitnessed: Map<string, { sum: number }> })
     .repWitnessed.get(GIVER);
-  check("the re-baselined total is persisted and read back", back?.sum === 25_000,
+  check("the re-baselined total is persisted and read back", back?.sum === 9_650,
     `[${back?.sum}]`);
   const scanned = (t2 as unknown as { repScanned: Map<string, { rank: number }> })
     .repScanned.get(GIVER);
@@ -185,7 +186,7 @@ function tracker(): MissionTracker {
       repWitnessed: Map<string, { sum: number }>; repScanned: Map<string, unknown>;
     };
     check("a pre-scan state file still loads, with the standing intact",
-      old.repWitnessed.get(GIVER)?.sum === 25_000, `[${old.repWitnessed.get(GIVER)?.sum}]`);
+      old.repWitnessed.get(GIVER)?.sum === 9_650, `[${old.repWitnessed.get(GIVER)?.sum}]`);
     check("...and simply has no scan recorded", old.repScanned.size === 0,
       `[${old.repScanned.size}]`);
   }

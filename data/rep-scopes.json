@@ -1,36 +1,36 @@
 {
   "schema": "sc-rep-scopes/1",
-  "source": "4.10.2-LIVE.12913470",
+  "source": "5.0.0-LIVE.13468618",
   "scopes": {
     "FactionReputation": {
       "displayName": "Standing",
       "ranks": [
         {
           "minRep": 0,
-          "name": "Neutral"
+          "name": "Applicant"
         },
         {
-          "minRep": 800,
+          "minRep": 350,
           "name": "Jr. Contractor"
         },
         {
-          "minRep": 2200,
+          "minRep": 750,
           "name": "Contractor"
         },
         {
-          "minRep": 5800,
+          "minRep": 1650,
           "name": "Sr. Contractor"
         },
         {
-          "minRep": 15000,
+          "minRep": 4800,
           "name": "Veteran Contractor"
         },
         {
-          "minRep": 38000,
+          "minRep": 10250,
           "name": "Head Contractor"
         },
         {
-          "minRep": 95250,
+          "minRep": 21150,
           "name": "Elite Contractor"
         }
       ]
@@ -61,6 +61,35 @@
         {
           "minRep": 69600,
           "name": "Prestige 3"
+        }
+      ]
+    },
+    "Guild": {
+      "displayName": "Standing",
+      "ranks": [
+        {
+          "minRep": 0,
+          "name": "Applicant"
+        },
+        {
+          "minRep": 650,
+          "name": "Jr. Contractor"
+        },
+        {
+          "minRep": 1550,
+          "name": "Contractor"
+        },
+        {
+          "minRep": 2600,
+          "name": "Sr. Contractor"
+        },
+        {
+          "minRep": 3750,
+          "name": "Veteran Contractor"
+        },
+        {
+          "minRep": 5050,
+          "name": "Head Contractor"
         }
       ]
     },
@@ -150,27 +179,27 @@
           "name": "Applicant"
         },
         {
-          "minRep": 1,
+          "minRep": 500,
           "name": "Probationary Guild Member"
         },
         {
-          "minRep": 3000,
+          "minRep": 1050,
           "name": "Junior Guild Member"
         },
         {
-          "minRep": 10000,
+          "minRep": 2100,
           "name": "Guild Member"
         },
         {
-          "minRep": 40000,
+          "minRep": 17200,
           "name": "Senior Guild Member"
         },
         {
-          "minRep": 200000,
+          "minRep": 53750,
           "name": "Veteran Guild Member"
         },
         {
-          "minRep": 480000,
+          "minRep": 128550,
           "name": "Guild Steward"
         }
       ]
@@ -229,27 +258,27 @@
           "name": "Trainee"
         },
         {
-          "minRep": 50,
+          "minRep": 200,
           "name": "Rookie"
         },
         {
-          "minRep": 250,
+          "minRep": 500,
           "name": "Junior"
         },
         {
-          "minRep": 5250,
+          "minRep": 950,
           "name": "Member"
         },
         {
-          "minRep": 27750,
+          "minRep": 2650,
           "name": "Experienced"
         },
         {
-          "minRep": 77750,
+          "minRep": 7400,
           "name": "Senior"
         },
         {
-          "minRep": 237750,
+          "minRep": 16600,
           "name": "Master"
         }
       ]
@@ -266,27 +295,27 @@
           "name": "Trainee"
         },
         {
-          "minRep": 50,
+          "minRep": 200,
           "name": "Rookie"
         },
         {
-          "minRep": 250,
+          "minRep": 500,
           "name": "Junior"
         },
         {
-          "minRep": 5250,
+          "minRep": 950,
           "name": "Member"
         },
         {
-          "minRep": 27750,
+          "minRep": 2650,
           "name": "Experienced"
         },
         {
-          "minRep": 77750,
+          "minRep": 7400,
           "name": "Senior"
         },
         {
-          "minRep": 237750,
+          "minRep": 16600,
           "name": "Master"
         }
       ]
@@ -447,27 +476,27 @@
           "name": "Trainee"
         },
         {
-          "minRep": 50,
+          "minRep": 200,
           "name": "Rookie"
         },
         {
-          "minRep": 250,
+          "minRep": 500,
           "name": "Junior"
         },
         {
-          "minRep": 5250,
+          "minRep": 950,
           "name": "Member"
         },
         {
-          "minRep": 27750,
+          "minRep": 2650,
           "name": "Experienced"
         },
         {
-          "minRep": 77750,
+          "minRep": 7400,
           "name": "Senior"
         },
         {
-          "minRep": 237750,
+          "minRep": 16600,
           "name": "Master"
         }
       ]

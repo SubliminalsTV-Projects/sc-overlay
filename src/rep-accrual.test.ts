@@ -36,10 +36,10 @@ const sum = (t: MissionTracker): number =>
   t.repDiagnostics().givers.find((g) => g.giver === GIVER)?.sum ?? 0;
 const credited = (t: MissionTracker): number => t.repDiagnostics().creditedCompletions;
 
-/** A tracker on a throwaway profile, already on a live 4.9 session. */
+/** A tracker on a throwaway profile, already on a live 5.0 session (rep only counts from REP_ERA on). */
 function fresh(stateDir: string): MissionTracker {
   const t = new MissionTracker({ dataDir, stateDir });
-  t.detectPatch("<2026-08-03T00:00:00.000Z> ProductVersion: 4.9.188.23497");
+  t.detectPatch("<2026-08-03T00:00:00.000Z> ProductVersion: 5.0.0.13468618");
   t.detectPatch(`<2026-08-03T00:00:00.000Z>    [Cmdline* ] --envtag='PUB'`);
   return t;
 }
@@ -158,7 +158,7 @@ const B = "bbbbbbbb-0000-0000-0000-000000000002";
     check("...and the completion is NOT recorded as spent", credited(t), 0);
     // Once the dataset arrives — which happens the moment the patch is detected from the live log —
     // completions resolve normally again.
-    t.detectPatch("<2026-08-03T00:00:00.000Z> ProductVersion: 4.9.188.23497");
+    t.detectPatch("<2026-08-03T00:00:00.000Z> ProductVersion: 5.0.0.13468618");
     t.detectPatch(`<2026-08-03T00:00:00.000Z>    [Cmdline* ] --envtag='PUB'`);
     completeOnce(t, B);
     check("completions credit again once the index can resolve them", sum(t) > 0, true);

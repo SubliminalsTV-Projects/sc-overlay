@@ -343,6 +343,13 @@
       onHide: (w) => { try { frameWin(w)?.__verseFinderExitTyping?.(); } catch { /* iframe gone */ } },
     },
     {
+      // Guild Contracts — the 5.0 guild halls' Career Board contracts, your inferred rank in each
+      // hall and the contract you hold (src/guild-contracts.ts). No text field, so no focusFn.
+      key: "guilds", page: "guilds.html", title: "Guild Contracts",
+      def: { x: 420, y: 60 }, size: { w: 380, h: 560, minW: 300, maxW: 760, minH: 260, maxH: 1200 },
+      host: () => ({ openUrl: (u) => window.overlayApi?.openUrl?.(u) }),
+    },
+    {
       // Player-to-player chat (Global / Server / Shard tabs). The SIDECAR owns the connection
       // and history (src/chat.ts) — this page only renders and posts, so closing or regrouping
       // it drops nothing. No socket exists unless this widget is open (chatOpen is the gate).
@@ -2488,7 +2495,7 @@
         $("hubTheme").value = c.theme || "mobiglas";
       }).catch(() => { /* fall back to whatever's in the inputs */ });
       $("wgBlueprint").checked = WBY.blueprint.s.visible !== false;
-      window.overlayApi.widgetStates?.().then((s) => { if (s) { $("wgMining").checked = !!s.mining; $("wgNotepad").checked = !!s.notepad; $("wgTwitchChat").checked = !!s.twitchChat; $("wgScFeed").checked = !!s.scFeed; $("wgUnlockAlert").checked = !!s.unlockAlert; $("wgParty").checked = !!s.party; $("wgBattaglia").checked = !!s.battaglia; $("wgHauling").checked = !!s.hauling; $("wgLogView").checked = !!s.logView; $("wgVerseFinder").checked = !!s.verseFinder; $("wgChat").checked = !!s.chat; $("wgWebView").checked = !!s.webView; $("wgBindingChart").checked = !!s.bindingChart; } });
+      window.overlayApi.widgetStates?.().then((s) => { if (s) { $("wgMining").checked = !!s.mining; $("wgNotepad").checked = !!s.notepad; $("wgTwitchChat").checked = !!s.twitchChat; $("wgScFeed").checked = !!s.scFeed; $("wgUnlockAlert").checked = !!s.unlockAlert; $("wgParty").checked = !!s.party; $("wgBattaglia").checked = !!s.battaglia; $("wgHauling").checked = !!s.hauling; $("wgLogView").checked = !!s.logView; $("wgVerseFinder").checked = !!s.verseFinder; $("wgGuilds").checked = !!s.guilds; $("wgChat").checked = !!s.chat; $("wgWebView").checked = !!s.webView; $("wgBindingChart").checked = !!s.bindingChart; } });
       syncModal(); window.overlayApi.hover?.(true);
     }
     gc.addEventListener("click", (e) => { e.stopPropagation(); armGameHide(); setHub(!hub.classList.contains("open")); });
@@ -2566,11 +2573,12 @@
     $("wgHauling").addEventListener("change", () => window.overlayApi.setHauling($("wgHauling").checked));
     $("wgLogView").addEventListener("change", () => window.overlayApi.setLogView($("wgLogView").checked));
     $("wgVerseFinder").addEventListener("change", () => window.overlayApi.setVerseFinder($("wgVerseFinder").checked));
+    $("wgGuilds").addEventListener("change", () => window.overlayApi.setGuilds($("wgGuilds").checked));
     $("wgChat").addEventListener("change", () => window.overlayApi.setChat($("wgChat").checked));
     $("wgWebView").addEventListener("change", () => window.overlayApi.setWebView($("wgWebView").checked));
     $("wgBindingChart").addEventListener("change", () => window.overlayApi.setBindingChart($("wgBindingChart").checked));
     // Stay in sync if a widget is toggled elsewhere (tray) while the hub is open.
-    window.overlayApi.onWidgetStates?.((s) => { if (s) { $("wgMining").checked = !!s.mining; $("wgNotepad").checked = !!s.notepad; $("wgTwitchChat").checked = !!s.twitchChat; $("wgScFeed").checked = !!s.scFeed; $("wgUnlockAlert").checked = !!s.unlockAlert; $("wgParty").checked = !!s.party; $("wgBattaglia").checked = !!s.battaglia; $("wgHauling").checked = !!s.hauling; $("wgLogView").checked = !!s.logView; $("wgVerseFinder").checked = !!s.verseFinder; $("wgChat").checked = !!s.chat; $("wgWebView").checked = !!s.webView; $("wgBindingChart").checked = !!s.bindingChart; } });
+    window.overlayApi.onWidgetStates?.((s) => { if (s) { $("wgMining").checked = !!s.mining; $("wgNotepad").checked = !!s.notepad; $("wgTwitchChat").checked = !!s.twitchChat; $("wgScFeed").checked = !!s.scFeed; $("wgUnlockAlert").checked = !!s.unlockAlert; $("wgParty").checked = !!s.party; $("wgBattaglia").checked = !!s.battaglia; $("wgHauling").checked = !!s.hauling; $("wgLogView").checked = !!s.logView; $("wgVerseFinder").checked = !!s.verseFinder; $("wgGuilds").checked = !!s.guilds; $("wgChat").checked = !!s.chat; $("wgWebView").checked = !!s.webView; $("wgBindingChart").checked = !!s.bindingChart; } });
     // Global appearance — persisted config (also broadcasts to OBS sources).
     $("hubTheme").addEventListener("change", () => setPref({ theme: $("hubTheme").value }));
     // Layout

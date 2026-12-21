@@ -49,6 +49,21 @@ export interface Config {
   syncToken: string;
   /** Whether to push collected blueprints + tracked mission to subliminal.gg. */
   syncEnabled: boolean;
+  /** "Game data updates" (Sub, 2026-12-18): fetch new Star Citizen datasets from subliminal.gg
+   *  (game-data.ts, and the events feed). false = local only: bundled data plus whatever was
+   *  last downloaded, and no request at all. Default ON, so a new patch reaches players with no
+   *  app release. */
+  gameDataUpdates: boolean;
+  /** Star Citizen 5.0 telemetry passphrase (Options > Comms, FOIP, VR & Head Tracking > Game
+   *  Telemetry). "" = telemetry is not used and everything comes from the game log, as before.
+   *  🔴 A SECRET. Never log it, never echo it to a page (GET /api/config strips it, and that route
+   *  answers on the LAN), and redact it in diagnostics. See src/telemetry/. */
+  telemetryPassphrase: string;
+  /** Let telemetry readings feed the features that send data OFF this PC (chat location and
+   *  activity, mission feedback, payout uploads, sync). false = those features keep using what the
+   *  log says, exactly as before telemetry existed; telemetry still drives everything local.
+   *  One switch on purpose, so it can be turned off quickly (Sub, 2026-12-18). */
+  telemetryShare: boolean;
   /** Opt-in: capture item renders from the in-game Fabrication Kiosk and contribute
    *  them to subliminal.gg's blueprint catalog. Read by electron/capture.cjs each poll. */
   fabCapture: boolean;
@@ -156,6 +171,8 @@ export interface Config {
   logViewOpen: boolean;
   /** Remembers whether the Verse Finder widget was left open, so it's restored on launch. */
   verseFinderOpen: boolean;
+  /** Guild Contracts widget open/closed, remembered across launches. */
+  guildsOpen: boolean;
   /** Ship class the player picked in the Hauling widget, overriding what the log saw. Empty =
    *  trust the log. Persisted because the log's ship signal is not guaranteed — a relog, or
    *  taking off in a ship the vehicle-control lines never named, leaves it blank. */
@@ -365,6 +382,9 @@ export const DEFAULTS: Config = {
   logPath: "C:\\Program Files\\Roberts Space Industries\\StarCitizen\\GAME\\game.log",
   syncToken: "",
   syncEnabled: false,
+  gameDataUpdates: true,
+  telemetryPassphrase: "",
+  telemetryShare: false,
   fabCapture: false,
   missionOcr: false,
   fabClaim: false,
@@ -402,6 +422,7 @@ export const DEFAULTS: Config = {
   haulingOpen: false,
   logViewOpen: false,
   verseFinderOpen: false,
+  guildsOpen: false,
   haulingShip: "",
   haulingPlaces: {},
   haulingSeenPlaces: [],

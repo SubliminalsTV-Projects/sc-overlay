@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Guild Contracts</title>
+<script>/* AMD compatibility + ?theme= / ?bg= before first paint, same as every widget page. */
+  if (new URLSearchParams(location.search).has("lite")) document.documentElement.classList.add("amd-lite");
+  { const q = new URLSearchParams(location.search); const r = document.documentElement;
+    const t = q.get("theme"); if (t) r.setAttribute("data-theme", t);
+    const b = q.get("bg"); if (b && /^[0-9a-f]{3,8}$/i.test(b)) { r.style.setProperty("--wbg", "#" + b); r.dataset.bg = ""; } }</script>
+<link rel="stylesheet" href="/widget-theme.css" />
+<style>
+  /* Guild Contracts: the 5.0 guild halls' Career Board contracts (Sub's pick, mockup A,
+     2026-12-20). Data: /api/guilds (src/guild-contracts.ts). Theme tokens: /widget-theme.css. */
+  * { box-sizing: border-box; }
+  * { scrollbar-width: thin; scrollbar-color: rgba(var(--accent-rgb), 0.28) transparent; }
+  html, body { margin: 0; height: 100%; background: transparent; }
+  body { font-family: var(--sans); color: var(--cyan-text); overflow: hidden; }
+  #panel { display: flex; flex-direction: column; width: 380px; height: 560px; margin: 20px auto;
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden; position: relative; }
+  html.amd-lite #panel { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  body.embedded { overflow: visible; background: transparent; }
+  body.embedded #panel { width: 100%; height: 100%; margin: 0; }
+
+  .head { flex: none; display: flex; align-items: center; gap: 8px; padding: 9px 12px; min-height: 40px;
+    border-bottom: 1px solid var(--divider); }
+  .dia { width: 7px; height: 7px; flex: none; background: var(--cyan-bright); transform: rotate(45deg);
+    box-shadow: 0 0 8px var(--cyan); }
+  .h-title { flex: 1; min-width: 0; font-family: "Space Grotesk", var(--sans); font-size: 13px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--cyan-bright); white-space: nowrap; }
+  .hbtn { font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; color: var(--cyan-bright);
+    background: rgba(var(--accent-rgb), 0.14); border: 1px solid var(--border); border-radius: 6px; padding: 4px 7px; cursor: pointer; }
+  .hbtn:hover { background: rgba(var(--accent-rgb), 0.24); border-color: var(--cyan); }
+
+  .k { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan-dim); }
+  #track { flex: none; padding: 10px 12px; border-bottom: 1px solid var(--divider); background: rgba(var(--accent-rgb), 0.06); }
+  #track .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  #track .st { font-family: var(--mono); font-size: 10px; color: var(--green); }
+  #track .t { font-size: 14px; font-weight: 600; color: var(--cyan-bright); margin-top: 3px; }
+  #track .none { font-size: 11.5px; color: var(--faint); margin-top: 3px; line-height: 1.45; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .chip { white-space: nowrap; font-size: 10px; color: var(--cyan-text); border: 1px solid rgba(var(--accent-rgb), 0.25);
+    border-radius: 4px; padding: 2px 6px; }
+  .chip.pay { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--gold); border-color: rgba(var(--value-rgb), 0.35); }
+  #more { font-size: 10px; color: var(--faint); margin-top: 6px; }
+
+  .vnav { flex: none; display: flex; gap: 5px; flex-wrap: wrap; padding: 9px 12px 0; }
+  .vt { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--cyan-dim); background: none; border: 1px solid var(--divider); border-radius: 3px; padding: 4px 7px; cursor: pointer; }
+  .vt.on { color: var(--cyan-bright); background: rgba(var(--accent-rgb), 0.26); border-color: var(--cyan); }
+
+  #body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+  .sec { padding: 10px 12px 4px; }
+  .hall { padding: 5px 12px 6px; border-bottom: 1px solid rgba(var(--accent-rgb), 0.07); }
+  .hall .row { display: flex; align-items: baseline; gap: 8px; }
+  .hall .n { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hall .r { flex: none; font-size: 11px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+  .hall .r.none { color: var(--faint); font-weight: 500; }
+  .bar { position: relative; height: 6px; border-radius: 3px; margin-top: 4px; background: rgba(0, 0, 0, 0.34);
+    border: 1px solid var(--divider); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--gold)); }
+  .hall .sub { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 9.5px;
+    color: var(--faint); margin-top: 3px; }
+  .hall .sub .to { color: var(--cyan-bright); text-align: right; }
+
+  .crow { display: flex; align-items: center; gap: 8px; padding: 5px 12px; }
+  .crow .m { flex: 1; min-width: 0; }
+  .crow .t { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crow .g { font-size: 9.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crow .p { flex: none; font-family: var(--mono); font-size: 11px; color: var(--gold); white-space: nowrap; }
+  .empty { padding: 6px 12px 10px; font-size: 11px; color: var(--faint); line-height: 1.45; }
+  .foot { flex: none; padding: 6px 12px; border-top: 1px solid var(--divider); font-size: 9.5px; color: var(--faint); line-height: 1.4; }
+</style>
+</head>
+<body>
+  <div id="wsettings" class="wsettings">
+    <div class="ws-sec">View</div>
+    <div class="ws-row"><button id="allBtn" class="hbtn" type="button" title="List every contract in this guild, not only the ones open at your rank">Show every contract</button></div>
+    <div class="ws-sec">Elsewhere</div>
+    <div class="ws-row"><button id="siteBtn" class="hbtn" type="button" title="Every guild contract on subliminal.gg">Guilds on the web ↗</button></div>
+  </div>
+
+  <div id="panel" class="wpanel">
+    <div class="head">
+      <span class="dia"></span>
+      <span class="h-title">Guild Contracts</span>
+    </div>
+
+    <div id="track">
+      <div class="top"><span class="k" id="trK">Tracking</span><span class="st" id="trSt"></span></div>
+      <div class="t" id="trT"></div>
+      <div class="none" id="trNone" hidden>No guild contract accepted. Take one from the Career Board at a guild hall and it shows here.</div>
+      <div class="chips" id="trChips"></div>
+      <div id="more" hidden></div>
+    </div>
+
+    <div class="vnav" id="vnav" role="tablist" aria-label="Guilds"></div>
+
+    <div id="body">
+      <div class="sec k">Your rank in each hall</div>
+      <div id="halls"></div>
+      <div class="sec k" id="listK">Open to you on the Career Board</div>
+      <div id="list"></div>
+    </div>
+    <div class="foot">Ranks are worked out from the contracts you finished in each hall, so they show "at least". The game doesn't report your rep.</div>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const EMBEDDED = new URLSearchParams(location.search).has("embedded");
+  if (EMBEDDED) document.body.classList.add("embedded");
+  const host = () => (EMBEDDED && window.parent) ? window.parent.__guildsHost : null;
+  function openSite(path) {
+    const url = "https://subliminal.gg" + path;
+    if (host()) host().openUrl(url); else window.open(url, "_blank", "noopener");
+  }
+
+  const POLL_MS = 5000;
+  const fmt = (n) => Number(n).toLocaleString("en-US");
+  const pay = (c) => c.payout == null ? "" : (c.estimated ? "~" : "") + fmt(c.payout);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  let view = null;
+  let frozen = false; // set by the widget suite's fixture, so a poll can't paint over it
+  let pick = localStorage.getItem("guilds.tab") || "";
+  let showAll = localStorage.getItem("guilds.all") === "1";
+
+  function hallOf(name) {
+    for (const g of view?.guilds ?? []) for (const h of g.halls) if (h.name === name) return { g, h };
+    return null;
+  }
+
+  function renderTrack() {
+    const a = view?.active ?? [];
+    const c = a[0];
+    $("trNone").hidden = !!c;
+    $("trT").textContent = c ? c.title : "";
+    $("trK").textContent = c ? "Tracking · " + c.hall : "Tracking";
+    $("trSt").textContent = c ? "ACCEPTED" : "";
+    const chips = $("trChips");
+    chips.replaceChildren();
+    if (c) {
+      if (c.payout != null) chips.append(el("span", "chip pay", pay(c) + " aUEC"));
+      const g = hallOf(c.hall)?.g;
+      if (g) chips.append(el("span", "chip", g.name));
+      if (c.blueprints) chips.append(el("span", "chip", c.blueprints + (c.blueprints === 1 ? " blueprint" : " blueprints")));
+      chips.append(el("span", "chip", c.retakeMin ? "Retake: " + c.retakeMin + " min" : "Retake: no wait"));
+    }
+    const extra = a.length - 1 + (view?.unknownActive?.length ?? 0);
+    $("more").hidden = extra <= 0;
+    $("more").textContent = extra > 0 ? "+" + extra + " more guild contract" + (extra === 1 ? "" : "s") + " accepted" : "";
+  }
+
+  function renderTabs() {
+    const nav = $("vnav");
+    nav.replaceChildren();
+    const gs = view?.guilds ?? [];
+    if (!gs.some((g) => g.slug === pick)) pick = gs[0]?.slug ?? "";
+    for (const g of gs) {
+      const b = el("button", "vt" + (g.slug === pick ? " on" : ""), g.name);
+      b.type = "button"; b.setAttribute("role", "tab"); b.dataset.g = g.slug;
+      b.setAttribute("aria-selected", g.slug === pick ? "true" : "false");
+      b.addEventListener("click", () => { pick = g.slug; localStorage.setItem("guilds.tab", pick); render(); });
+      nav.append(b);
+    }
+  }
+
+  function renderHalls(g) {
+    const box = $("halls");
+    box.replaceChildren();
+    for (const h of g?.halls ?? []) {
+      const row = el("div", "hall");
+      row.dataset.hall = h.name;
+      const top = el("div", "row");
+      top.append(el("span", "n", h.name));
+      top.append(h.atLeast ? el("span", "r", h.atLeast.name) : el("span", "r none", "No contracts finished"));
+      row.append(top);
+      // The bar is RANK steps up the hall's ladder, never rep: rep inside a rank is unknown.
+      const bar = el("div", "bar"), fill = el("i");
+      const steps = Math.max(1, h.ladder.length - 1);
+      fill.style.width = (h.atLeast ? Math.round((h.atLeast.index / steps) * 100) : 0) + "%";
+      bar.append(fill); row.append(bar);
+      const sub = el("div", "sub");
+      const done = h.completed + (h.completed === 1 ? " contract" : " contracts") + " finished";
+      sub.append(el("span", null, h.atLeast && h.atLeast.minRep != null && h.ladderKnown ? "at least " + fmt(h.atLeast.minRep) + " rep · " + done : done));
+      const nx = h.atLeast ? h.next : null;
+      sub.append(el("span", "to", nx ? "next: " + nx.name + (nx.minRep != null && h.ladderKnown ? " · " + fmt(nx.minRep) : "") : ""));
+      row.append(sub);
+      box.append(row);
+    }
+  }
+
+  function renderList(g) {
+    const box = $("list");
+    box.replaceChildren();
+    $("listK").textContent = showAll ? "Every contract in this guild" : "Open to you on the Career Board";
+    const rows = [];
+    for (const h of g?.halls ?? []) {
+      // Without a finished contract the floor is the hall's lowest rank that has contracts.
+      const lowest = Math.min(...h.contracts.map((c) => c.rank ?? 0));
+      const cap = h.atLeast ? h.atLeast.index : lowest;
+      for (const c of h.contracts) if (showAll || c.rank == null || c.rank <= cap) rows.push(c);
+    }
+    rows.sort((a, b) => (b.payout ?? 0) - (a.payout ?? 0) || a.title.localeCompare(b.title));
+    if (!rows.length) { box.append(el("div", "empty", "No contracts listed for this guild.")); return; }
+    for (const c of rows) {
+      const r = el("div", "crow");
+      r.dataset.key = c.key;
+      const m = el("div", "m");
+      m.append(el("div", "t", c.title));
+      const bits = [c.hall];
+      if (c.blueprints) bits.push(c.blueprints + (c.blueprints === 1 ? " blueprint" : " blueprints"));
+      if (c.done) bits.push("done ×" + c.done);
+      m.append(el("div", "g", bits.join(" · ")));
+      r.append(m);
+      r.append(el("span", "p", pay(c)));
+      box.append(r);
+    }
+  }
+
+  function render() {
+    renderTrack();
+    renderTabs();
+    const g = (view?.guilds ?? []).find((x) => x.slug === pick);
+    renderHalls(g);
+    renderList(g);
+    $("allBtn").textContent = showAll ? "Only what's open to me" : "Show every contract";
+  }
+
+  async function load() {
+    try {
+      const r = await fetch("/api/guilds", { cache: "no-store" });
+      if (!r.ok || frozen) return;
+      view = await r.json();
+      render();
+    } catch { /* sidecar restarting: keep the last view */ }
+  }
+
+  $("allBtn").addEventListener("click", () => { showAll = !showAll; localStorage.setItem("guilds.all", showAll ? "1" : "0"); render(); });
+  $("siteBtn").addEventListener("click", () => openSite("/guilds"));
+  document.addEventListener("pointerdown", () => { try { host()?.summonCog?.(); } catch { /* not embedded */ } });
+  window.__widgetSettings = () => $("wsettings").classList.add("open");
+  window.__widgetSettingsRoot = () => $("wsettings");
+  document.addEventListener("click", (e) => { if (!e.target.closest("#wsettings")) $("wsettings").classList.remove("open"); });
+  // For the widget suite: paint a known view without the sidecar.
+  window.__guildsRender = (v) => { frozen = true; view = v; render(); };
+
+  load();
+  setInterval(load, POLL_MS);
+  try { host()?.ready?.(); } catch { /* not embedded */ }
+</script>
+</body>
+</html>

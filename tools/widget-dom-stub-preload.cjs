@@ -72,7 +72,7 @@ const real = {
 window.__widgetAccels = {
   mining: "Shift+F3", notepad: "Alt+F3", bindingChart: "Ctrl+F3",
   twitchChat: "", scFeed: "", unlockAlert: "", party: "", battaglia: "", hauling: "",
-  logView: "", verseFinder: "", chat: "", config: "",
+  logView: "", verseFinder: "", guilds: "", chat: "", config: "",
 };
 window.__hotkeySets = [];
 window.__hotkeyRefuse = false;

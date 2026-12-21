@@ -3,6 +3,7 @@ import { networkInterfaces } from "node:os";
 import { writeFile } from "node:fs/promises";
 import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFile, readFileSync, readSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, dirname, basename, resolve, sep } from "node:path";
+import { execFile } from "node:child_process";
 
 import { LogWatcher } from "./watcher.js";
 import { parseLine } from "./parser.js";
@@ -14,6 +15,7 @@ import { MissionTracker } from "./missions.js";
 import { collectLogPaths } from "./log-paths.js";
 import { MiningTracker } from "./mining.js";
 import { HaulingTracker, type HaulingView } from "./hauling.js";
+import { GuildContracts } from "./guild-contracts.js";
 import { ChatClient } from "./chat.js";
 import { MiningEconomyStore } from "./mining-economy.js";
 import { HaulingDataStore } from "./hauling-data.js";
@@ -44,6 +46,7 @@ import { MissionFeedbackStore } from "./mission-feedback.js";
 import { FabClaims } from "./fab-claim.js";
 import { SCENARIOS, replayLines, replayMissionId, HAUL_SCENARIOS, haulReplayLines } from "./dev-replay.js";
 import { SiteSync } from "./sync.js";
+import { readLogHead } from "./game-env.js";
 import { assetDir } from "./paths.js";
 import { loadCatalog, ocrImage, ocrSelfTest, hasScanHud, classifyScreen, bestSignatureLine, glyphSearchBox, contractRegionOrDefault, DEFAULT_CONTRACT_REGION, type CatalogEntry, type OcrHealth, type OcrResult, type ScanRegion } from "./screen-read.js";
 import { readRepPage, repReadPayload, repRankFromBars, type RepBarRead } from "./rep-page.js";
@@ -52,7 +55,10 @@ import { ContractMatcher } from "./contract-match.js";
 import { PayoutScanner, type PayoutObservation } from "./payout-scan.js";
 import { maybeShareLog, clearSkippedBackups, logShareFault } from "./log-share.js";
 import { EventFeed, EVENT_REFRESH_MS } from "./event-feed.js";
+import { GameDataClient } from "./game-data.js";
 import { reportBody as rewardReportBody } from "./event-rewards.js";
+import { Telemetry } from "./telemetry/index.js";
+import { chooseShip } from "./telemetry/ship.js";
 
 import {
   overlayDir, bundledDataDir, userDir, configPath, seedConfigPath, dataDir, sharedLogStatePath,
@@ -382,6 +388,22 @@ function seedDataDir(): void {
 }
 seedDataDir();
 
+// Game data from subliminal.gg (see src/game-data.ts): put the last downloaded publish back over
+// what seedDataDir() just copied, BEFORE any reader loads, so the first read is already the freshest
+// copy we hold. Offline and setting-independent: "local only" still means the last download.
+// SC_GAME_DATA_URL points a dev run at a local fixture instead of the live site.
+const gameData = new GameDataClient({
+  dataDir, bundledDataDir,
+  storeDir: join(userDir, "game-data"),
+  baseUrl: process.env.SC_GAME_DATA_URL || "https://subliminal.gg/sc",
+  enabled: () => config.gameDataUpdates !== false,
+  // Only read once start() runs, after the tracker below exists.
+  lane: () => tracker.dataLane,
+  onUpdated: (keys) => onGameDataUpdated(keys),
+  log: (m) => console.log(m),
+});
+gameData.restore();
+
 // The dynamic-event registry phones home, because a reward or point value is discovered by
 // PLAYING and would otherwise be stranded behind an app release. `start()` must run AFTER
 // seedDataDir() (which has just clobbered the working copy with the bundle) and BEFORE the
@@ -400,11 +422,16 @@ eventFeed.start();
 // ── Mission / blueprint tracker ─────────────────────────────────────────────
 // remoteBaseUrl: pull a patch's pool data from subliminal.gg if it isn't bundled
 // (offline-first — always falls back to the shipped data/ files).
-const tracker = new MissionTracker({ dataDir, remoteBaseUrl: "https://subliminal.gg/sc" });
+const tracker = new MissionTracker({
+  dataDir, remoteBaseUrl: "https://subliminal.gg/sc",
+  allowFetch: () => config.gameDataUpdates !== false,
+});
 
 /** Re-check the events feed and re-read the file only if it actually changed. Best-effort by
  *  construction: `refresh()` never throws and never leaves us worse off than the copy in hand. */
 async function refreshEvents(): Promise<boolean> {
+  // "Game data updates" off = local only, and the events registry is game data too.
+  if (config.gameDataUpdates === false) return false;
   const changed = await eventFeed.refresh();
   if (changed) {
     tracker.reloadEvents();
@@ -415,6 +442,20 @@ async function refreshEvents(): Promise<boolean> {
 }
 void refreshEvents();
 setInterval(() => { void refreshEvents(); }, EVENT_REFRESH_MS).unref?.();
+
+/** A check put a newer publish into dataDir: re-read what changed, without a restart. Each reader
+ *  keeps reading its own fixed names; this only tells it to look again. `locations-xyz` is cached
+ *  by the Verse Finder (verse-routes.ts `proxCache`) for the session, so it applies at next start. */
+function onGameDataUpdated(keys: string[]): void {
+  const has = (...k: string[]) => k.some((x) => keys.includes(x));
+  if (has("blueprints", "blueprint-detail", "lang", "mission-facts", "rep-scopes")) tracker.reloadGameData();
+  if (has("hauling-orders", "ships")) haulingData.load();
+  if (has("mineables")) mining.reloadTable(dataDir);
+  if (has("guild-contracts")) guilds.reloadData(dataDir);
+}
+gameData.start();
+// The watched game moved between LIVE and a test server: check that lane now, not in an hour.
+tracker.on("change", () => gameData.noteLane());
 // Name->UUID catalog for the screen-read OCR endpoint; loaded lazily on first use.
 let screenCatalog: CatalogEntry[] | null = null;
 
@@ -461,6 +502,16 @@ const missionClients = new Set<ServerResponse>();
 // bespoke themes so far; every other manufacturer (and "unknown") falls back to Mobiglas.
 let shipManufacturer: string | null = null;
 let shipName: string | null = null; // ship display name from the comms-join, e.g. "Grey's Basher"
+
+// ── Star Citizen 5.0 telemetry (src/telemetry/) ─────────────────────────────
+// Off until the player enters the game's telemetry passphrase in Settings. While frames arrive it
+// is preferred over the log for the facts both provide; the moment they stop, the log takes over.
+// 🔑 `config.telemetryShare` gates telemetry readings for anything that LEAVES this PC: with it off,
+// those features use the log's answer exactly as before (see sharedOrLog below).
+const telemetry = new Telemetry({ cacheDir: join(dataDir, "telemetry") });
+void telemetry.configure(config.telemetryPassphrase, config.logPath);
+/** Whether telemetry may supply a value that is about to leave this PC. */
+function telemetryMayShare(): boolean { return config.telemetryShare === true; }
 const MFR_THEME: Record<string, "drake" | "anvil" | "greys" | "esperia" | "misc" | "banu" | "gatac" | "mirai" | "origin" | "aegis" | "crusader" | "rsi" | "kruger" | "argo" | "cnou"> = { drake: "drake", anvil: "anvil", greys: "greys", esperia: "esperia", misc: "misc", banu: "banu", gatac: "gatac", mirai: "mirai", origin: "origin", aegis: "aegis", crusader: "crusader", rsi: "rsi", kruger: "kruger", argo: "argo", "consolidated outland": "cnou" };
 // Manufacturer codes (the vehicle-entity prefix) → a manufacturer key; display-name leads use
 // the same keys. Extend both this and MFR_THEME as more manufacturer themes are added.
@@ -524,7 +575,7 @@ function startDemo(theme: ManufacturerTheme): void {
  *  SUBSCRIBER: pinning a specific manufacturer regardless of ship. A live trial demo wins. */
 function effectiveTheme(): ManufacturerTheme {
   if (demoTheme) return demoTheme;
-  if (config.theme === "auto") return (shipManufacturer && MFR_THEME[shipManufacturer]) || "mobiglas";
+  if (config.theme === "auto") { const m = currentShip().manufacturer; return (m && MFR_THEME[m]) || "mobiglas"; }
   if (config.theme === "mobiglas") return "mobiglas";
   return entitled() ? config.theme : "mobiglas"; // a pinned manufacturer is subscriber-only
 }
@@ -544,12 +595,43 @@ function hexToRgb(hex: string): string {
 // manufacturer key → its entity code (invert MFR_BY_CODE; first code wins).
 const MFR_CODE_BY_NAME: Record<string, string> = {};
 for (const [code, name] of Object.entries(MFR_BY_CODE)) if (!(name in MFR_CODE_BY_NAME)) MFR_CODE_BY_NAME[name] = code;
+/** The ship the player is in: telemetry while it is live and the player controls a vehicle, the log
+ *  otherwise (src/telemetry/ship.ts). `sharing` = the answer is about to leave this PC, which takes
+ *  telemetry only with `telemetryShare` on. */
+function currentShip(sharing = false) {
+  return chooseShip(telemetry.active() ? telemetry.state.ship : null,
+    { manufacturer: shipManufacturer, name: shipName }, sharing, telemetryMayShare(),
+    (code, display) => MFR_BY_CODE[code] ?? manufacturerFromShipName(display));
+}
+/** Re-broadcast when the effective ship changes because of telemetry (it joining, leaving, or the
+ *  player taking another seat). The log path broadcasts for itself. */
+let lastShipKey = "";
+function shipMaybeChanged(): void {
+  const s = currentShip();
+  const key = `${s.manufacturer}|${s.name}`;
+  if (key === lastShipKey) return;
+  lastShipKey = key;
+  broadcastMissions(); miningSend(miningAppearance());
+}
+/** The ship name hauling looks hulls up by. Through telemetry that is the game's class id resolved to
+ *  ships.json's own display name, so the lookup is exact instead of a name match. */
+function detectedShip(): string | null {
+  const s = currentShip();
+  if (s.className) { const h = haulingData.ship(s.className); if (h) return h.displayName ?? s.name; }
+  return s.name;
+}
+telemetry.state.on("ship", shipMaybeChanged);
+telemetry.state.on("active", shipMaybeChanged);
+
 /** The flown ship's manufacturer theme + accent, DECOUPLED from config.theme/entitlement/demo —
  *  for external consumers (stream overlays via GET /api/ship + the SSE) that re-tint to the ship,
  *  independent of what skin the streamer has pinned on their own HUD. `theme` falls back to
  *  "mobiglas" for a manufacturer with no bespoke skin, so registering a new theme (MFR_THEME +
  *  THEME_ACCENT + the CSS block) makes it auto-report here with ZERO change to this endpoint. */
 function shipInfo() {
+  // Local, not "sharing": this feeds the player's OWN stream overlays (Sub's streaming PC tints to
+  // his ship over the LAN). It goes to no server.
+  const { manufacturer: shipManufacturer, name: shipName } = currentShip();
   const theme: ManufacturerTheme = (shipManufacturer && MFR_THEME[shipManufacturer]) || "mobiglas";
   const accent = THEME_ACCENT[theme];
   return {
@@ -987,12 +1069,13 @@ function haulingPlaceSuggestions(q: string): { name: string; hint: string | null
 // per unit of handling, which is the accept/skip decision at the board, and answers "how many of
 // these to the next rung".
 
-/** Built once: `buildContracts` walks 853 keys against the orders table, and neither dataset
- *  changes while the process is up. */
+/** Built once: `buildContracts` walks the dataset's missions against the orders table, and neither
+ *  dataset changes while the process is up. The WHOLE map goes in: since 5.0 a hauling contract's
+ *  key need not start with `HaulCargo` (see isHaulContract), so prefiltering here would drop them. */
 let advisorRows: AdvisorContract[] | null = null;
 function advisorContracts(): AdvisorContract[] {
   if (advisorRows) return advisorRows;
-  const missions = tracker.missionsByKeyPrefix("HaulCargo");
+  const missions = tracker.missionsByKeyPrefix("");
   const orders = haulingData.contracts();
   advisorRows = buildContracts(missions as never, orders as never);
   console.log(`[hauling] advisor: ${advisorRows.length} rankable contract types`);
@@ -1116,6 +1199,11 @@ const mining = new MiningTracker({ dataDir, stateDir: userDir });
 // and nothing to migrate.
 const hauling = new HaulingTracker();
 
+// Guild Contracts widget: 5.0 Career Board contracts, accepted/finished off the same event stream.
+// Unlike hauling it keeps a small state file, because finished contracts are the only rank signal
+// it has and the sidecar replays the log at every start (see src/guild-contracts.ts).
+const guilds = new GuildContracts({ dataDir, statePath: join(userDir, "guild-contracts.json") });
+
 // Crowdsourced mission facts (what you actually do in it, difficulty, soloable) collected by
 // the completion report. Local-only for now — this file IS the upload queue for when the
 // subliminal.gg endpoint lands.
@@ -1223,10 +1311,19 @@ function currentSystem(): string | null {
   return lastSystem;
 }
 
+/** 🔑 PTU MODE (Sub, 2026-12-04): while the game log is a TEST server's, NOTHING is uploaded to
+ *  subliminal.gg — not the collection, payouts, completions, mission reports, reward answers, item
+ *  images or shared logs. The site holds LIVE data only. Gated where data would ENTER a queue, so a
+ *  test-server reading is never stored to be sent later, and again at every flush. Unknown = LIVE.
+ *  Everything local (trade, hauling, Verse Finder, event tracker, mining) keeps working. */
+function uploadsAllowed(): boolean {
+  return tracker.envIsLiveForScan;
+}
+
 async function flushPayouts(): Promise<void> {
   const sc = payoutScanner;
   if (!sc || !sc.pending()) return;
-  if (!config.syncEnabled || !config.syncToken) return;
+  if (!config.syncEnabled || !config.syncToken || !uploadsAllowed()) return;
   const base = (process.env.SC_SYNC_BASE || "https://subliminal.gg").replace(/\/+$/, "");
   await sc.flush(async (batch: PayoutObservation[]) => {
     const res = await fetch(`${base}/api/sc/mission-payout`, {
@@ -1268,6 +1365,8 @@ const saveCompletionQueue = () => {
 tracker.on("completed", (c: { contractKey?: string; title?: string; at?: string }) => {
   const completedAt = c?.at || new Date().toISOString();
   if (!c?.title && !c?.contractKey) return;
+  // A test-server completion is not queued at all, so it can never be sent once back on LIVE.
+  if (!uploadsAllowed()) return;
   // Same idempotency triple the server enforces, applied locally too — the tracker can
   // re-emit an end for a mission it re-marked, and there is no reason to send a row the
   // server will only throw away.
@@ -1279,7 +1378,7 @@ tracker.on("completed", (c: { contractKey?: string; title?: string; at?: string 
 
 async function flushCompletions(): Promise<void> {
   if (!completionQueue.length) return;
-  if (!config.syncEnabled || !config.syncToken) return;
+  if (!config.syncEnabled || !config.syncToken || !uploadsAllowed()) return;
   const base = (process.env.SC_SYNC_BASE || "https://subliminal.gg").replace(/\/+$/, "");
   const batch = completionQueue.slice(0, 200);
   try {
@@ -1308,7 +1407,7 @@ const missionFeedback = new MissionFeedbackStore(userDir);
  *  until they do. The endpoint upserts per (player, contract), so re-sending the whole
  *  queue is harmless and rows stay `pending` until a request actually succeeds. */
 async function flushMissionFeedback(): Promise<void> {
-  if (!config.syncEnabled || !config.syncToken) return;
+  if (!config.syncEnabled || !config.syncToken || !uploadsAllowed()) return;
   const pending = missionFeedback.pending();
   if (pending.length === 0) return;
   const base = (process.env.SC_SYNC_BASE || "https://subliminal.gg").replace(/\/+$/, "");
@@ -1347,7 +1446,7 @@ setTimeout(() => void flushMissionFeedback(), 15_000);
  *  🔑 One player's answer is a CLAIM, not a fact. Corroboration happens site-side; nothing here
  *  reaches the shipped events.json on one report. */
 async function flushRewardAnswers(): Promise<void> {
-  if (!config.syncEnabled || !config.syncToken) return;
+  if (!config.syncEnabled || !config.syncToken || !uploadsAllowed()) return;
   const pending = tracker.unreportedRewardAnswers();
   if (!pending.length) return;
   const base = (process.env.SC_SYNC_BASE || "https://subliminal.gg").replace(/\/+$/, "");
@@ -1456,6 +1555,33 @@ function dropStaleLocation(): void {
   chat.applyShard(null, null);
 }
 setInterval(dropStaleLocation, LOC_CHECK_MS).unref();
+
+/* Telemetry says it in seconds instead of 15 minutes.
+ *  • Back at the main menu (FRONT_END): the player has left the PU, so the shard is no longer true.
+ *    The log's next `Join PU` line sets it again.
+ *  • The stream stopped AND no StarCitizen.exe is running: the game closed or crashed.
+ *    ⚠️ Not "and the log went quiet": measured 2026-12-18 on a live PTU session, game.log had gaps
+ *    of up to 266 s while the game ran, so a quiet log proves nothing in under five minutes. And not
+ *    the stream alone: a player can switch telemetry off mid-session. One process lookup per stream
+ *    loss is cheap; the mtime rule above stays as the backstop.
+ *  These only ever WITHDRAW a location, never publish one, so they need no telemetryShare check. */
+telemetry.state.on("game", (st: string | null) => {
+  if (st === "FRONT_END" && chat.hasLocation()) {
+    console.log("[chat] telemetry: back at the main menu — dropping location");
+    chat.applyShard(null, null);
+  }
+});
+telemetry.state.on("active", (on: boolean) => {
+  if (on || !chat.hasLocation() || process.platform !== "win32") return;
+  setTimeout(() => {
+    if (telemetry.active() || !chat.hasLocation()) return;
+    execFile("tasklist", ["/FI", "IMAGENAME eq StarCitizen.exe", "/NH"], { windowsHide: true, timeout: 10_000 }, (err, out) => {
+      if (err || /StarCitizen\.exe/i.test(String(out))) return; // still running, or we cannot tell
+      console.log("[chat] telemetry stopped and Star Citizen is not running — dropping location");
+      chat.applyShard(null, null);
+    });
+  }, 5_000).unref();
+});
 
 const miningClients = new Set<ServerResponse>();
 // ── Where the player is ─────────────────────────────────────────────────────
@@ -1800,10 +1926,26 @@ sync.setProvider(() => ({
   mission: tracker.currentContractKey()
     ? { debugName: tracker.currentContractKey()!, patch: tracker.currentChangelist() ?? "" }
     : null,
+  env: tracker.gameEnv,
 }));
 
 // Any tracker state change (receipt, manual toggle, verify, mission switch) → resync.
 tracker.on("change", () => sync.markDirty());
+
+/* Mission payouts from the aUEC balance (telemetry). The game stopped writing "Awarded N aUEC" to
+ * the log, so the completion card and the idle panel's earnings had no source left but the board
+ * scanner. A rise in `uec_balance` is fed in as the same "reward" event that line used to produce,
+ * and the tracker's existing correlation does the rest: it counts only when it lands within
+ * REWARD_WINDOW_MS (6 s) of a "Contract Complete". Measured on 4.10: a bounty's +98,250 arrived
+ * 0.3 s after its completion.
+ * ⚠️ Any rise counts as a candidate, so a commodity sale in the same six seconds as a completion
+ * would be read as its payout. Rare enough to accept; the window is what bounds it.
+ * Local only: the completion upload carries no amount, so this needs no telemetryShare check. */
+telemetry.state.on("uec", (balance: number, previous: number | null) => {
+  if (previous == null) return; // the first reading of a session is a balance, not a change
+  const delta = balance - previous;
+  if (delta > 0) tracker.apply({ kind: "reward", ts: new Date().toISOString(), amount: delta });
+});
 
 // What the player was flying when a mission completed, for the crowdsourced report (Sub's ask,
 // 2026-08-09). Captured the moment the completion appears rather than when they answer, because
@@ -1813,7 +1955,8 @@ let completionShip: { key: string; ship: string | null; manufacturer: string | n
 tracker.on("change", () => {
   const c = tracker.view().completion;
   if (!c?.contractKey || completionShip?.key === c.contractKey) return;
-  completionShip = { key: c.contractKey, ship: shipName, manufacturer: shipManufacturer };
+  const at = currentShip(true); // goes to subliminal.gg with the mission report
+  completionShip = { key: c.contractKey, ship: at.name, manufacturer: at.manufacturer };
 });
 
 /** Force a resync now (token set / startup / verify). */
@@ -1884,7 +2027,7 @@ function seedFromRotatedLog(): void {
       // more than one place; this was the place that was missed.
       tracker.detectPatch(line);
       const ev = parseMissionEvent(parseLine(line));
-      if (ev) { tracker.apply(ev); hauling.apply(ev); applied++; }
+      if (ev) { tracker.apply(ev); hauling.apply(ev); guilds.apply(ev); applied++; }
       priceFeedLine(line, tradeDeps);
     }
     const oldest = recent[0], newest = recent[recent.length - 1];
@@ -1932,7 +2075,7 @@ function seedTrackerFromLog(): number | null {
       const at = parsed.timestamp ? Date.parse(parsed.timestamp) : NaN;
       playerLocation.push(line, Number.isFinite(at) ? at : Date.now());
       const ev = parseMissionEvent(parsed);
-      if (ev) { tracker.apply(ev); party.apply(ev); hauling.apply(ev); applyChatSignals(ev); }
+      if (ev) { tracker.apply(ev); party.apply(ev); hauling.apply(ev); guilds.apply(ev); applyChatSignals(ev); }
       priceFeedLine(line, tradeDeps);
       const chan = shipChannelEvent(line);
       if (chan) {
@@ -1973,6 +2116,12 @@ function startWatcher(): void {
   } catch (err) {
     console.log(`[localization] failed: ${(err as Error).message}`);
   }
+  // PTU MODE: with no seed read (a log-path change mid-session) the watcher starts at the END of the
+  // file and would never see the header that says which server this is. Read the top of the log
+  // for that one fact (Sub's call, 2026-12-04). Only the patch/env detector sees these lines.
+  if (seedEndsAt == null) {
+    for (const line of readLogHead(config.logPath).split(/\r?\n/)) tracker.detectPatch(line);
+  }
   watcher = new LogWatcher(config.logPath, {
     pollInterval: 1000,
     ...(seedEndsAt != null ? { startPosition: seedEndsAt } : {}),
@@ -1999,7 +2148,7 @@ function startWatcher(): void {
     // Commodity purchases and sales, for the trade journal. Cheap: one regex test per line.
     priceFeedLine(e.raw, tradeDeps);
     const me = parseMissionEvent(e);
-    if (me) { tracker.apply(me); party.apply(me); hauling.apply(me); applyChatSignals(me); }
+    if (me) { tracker.apply(me); party.apply(me); hauling.apply(me); guilds.apply(me); applyChatSignals(me); }
 
     // Theme auto-switch: track the manufacturer of the ship we're in; re-broadcast so the
     // overlay retints live when theme="auto".
@@ -2435,6 +2584,13 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
   // The flown ship's manufacturer theme + accent, independent of the pinned display theme.
   // For external consumers (e.g. Streamer.bot) that re-tint stream overlays to the current ship.
   // Also emitted push-live on the /missions/events SSE as the `ship` field of each payload.
+  // Telemetry connection status for Settings. Carries no passphrase.
+  if (url === "/api/telemetry" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ ...telemetry.status(), share: telemetryMayShare() }));
+    return;
+  }
+
   if (url === "/api/ship" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
     res.end(JSON.stringify(shipInfo()));
@@ -2632,6 +2788,15 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     return;
   }
 
+  // The player dismissed the one-time "reputation was reset for 5.0" notice. POST, so it sits
+  // behind the same loopback + Origin gate as every other mutating route.
+  if (url === "/api/rep/reset-notice" && req.method === "POST") {
+    tracker.dismissRepResetNotice();
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+
   // Re-scan the current log + all rotated logbackups for received-blueprint receipts
   // and fold them into the collected set (recovers history + accidental un-ticks).
   if (url === "/api/missions/verify" && req.method === "POST") {
@@ -2662,6 +2827,13 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
   // refuses to re-prompt, nag, or restart its own timer) — this route only supplies the
   // one thing that module can't know: whether the tracker already accounts for it.
   if (url === "/api/fab/seen" && req.method === "POST") {
+    // PTU MODE: a tick here goes into the LIVE collection, which syncs. A blueprint seen at a
+    // test-server kiosk is not owned on LIVE, so it is never offered.
+    if (!uploadsAllowed()) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, why: "test-server" }));
+      return;
+    }
     const body = await readBody(req);
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const item = typeof body.item === "string" && body.item ? body.item : null;
@@ -2839,7 +3011,8 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
         contractCropOnPrimary = body.onPrimary;
         broadcastMissions();
       }
-      if (config.payoutScan) {
+      // Not on a test server: a PTU board's payouts are not LIVE prices, and the queue is persisted.
+      if (config.payoutScan && uploadsAllowed()) {
         try {
           const sc = ensurePayoutScanner();
           if (sc) {
@@ -2914,7 +3087,8 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     // share the one captured image across all of them (the log/kiosk can't say which size).
     else if (rd.kind === "fabricator" && rd.name) rd.items = tracker.itemUuidsForName(rd.name);
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ...(result as object), scanHud, rep: repRead }));
+    // `envIsLive` tells the capture loop (electron/capture.cjs) whether it may upload item images.
+    res.end(JSON.stringify({ ...(result as object), scanHud, rep: repRead, envIsLive: uploadsAllowed() }));
     return;
   }
 
@@ -3133,7 +3307,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
   if (url.startsWith("/api/hauling/advisor") && req.method === "GET") {
     const qs = new URL(req.url ?? "", "http://x").searchParams;
     const goal = qs.get("goal") === "money" ? "money" : "rep";
-    const ship = qs.get("ship") || config.haulingShip || shipName || null;
+    const ship = qs.get("ship") || config.haulingShip || detectedShip() || null;
     /* 🔑 THE FAMILIES ARE NOT ONE BOARD. Planetary 455, Hauling 161, Stellar 160, Interstellar 49,
        Local 28 — and the player picks a board before they pick a contract, so ranking across all
        of them at once answers a question nobody asked. Sub: "we also have planetary and stellar
@@ -3173,7 +3347,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
        is not in ships.json but the log's own name is. */
     const named = (ship || "").trim();
     const hull = named
-      ? (haulingData.ship(named) ?? (shipName ? haulingData.ship(shipName.trim()) : null))
+      ? (haulingData.ship(named) ?? (detectedShip() ? haulingData.ship(detectedShip()!.trim()) : null))
       : null;
     const maxBoxScu = hull ? largestBoxScu(gridsOf(hull)) : null;
     /** Named a ship we cannot find: rank everything, and say we could not check the fit. */
@@ -3201,7 +3375,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     // The rate to quote the climb against: what the player is actually managing, else the plan's
     // forecast. See haulingClimb — a modelled per-run time would be a floor, not an answer.
     const rates = buildHaulingPlan(hauling.view(), haulingData, {
-      ship: config.haulingShip, detectedShip: shipName, pins: {}, hidden: [],
+      ship: config.haulingShip, detectedShip: detectedShip(), pins: {}, hidden: [],
       rewards: (k) => tracker.rewardsForKey(k), placeNames: config.haulingPlaces,
     }).rates;
     const perHour = rates.actual?.repPerHour ?? rates.projected?.repPerHour ?? null;
@@ -3456,7 +3630,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
       ship: typeof body.ship === "string" ? body.ship : config.haulingShip,
       // …and if neither the pick nor the hauling log line names a hull, use the ship the app's
       // own detector already resolved for the skin. See PlanOptions.detectedShip.
-      detectedShip: shipName,
+      detectedShip: detectedShip(),
       objective: body.objective === "fewest-stops" ? "fewest-stops" : "auec-per-hour",
       // Where the player says they are standing. See PlanOptions.startAt.
       startAt: typeof body.startAt === "string" && body.startAt ? body.startAt : null,
@@ -3725,10 +3899,10 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     // (it's public by design and the widget needs it to start login).
     // ⚠️ This server also answers on the LAN for OBS browser sources, so anything omitted from
     // this destructure is readable by every device on the network — add new secrets HERE.
-    const { syncToken, twitchUserToken, twitchRefreshToken: _refresh, ...rest } = config;
+    const { syncToken, twitchUserToken, twitchRefreshToken: _refresh, telemetryPassphrase, ...rest } = config;
     const syncTokenPreview = syncToken ? `${syncToken.slice(0, 9)}…${syncToken.slice(-4)}` : "";
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ...rest, premium: entitled(), hasSyncToken: !!syncToken, syncTokenPreview, hasTwitchLogin: !!twitchUserToken, lanHost, port: PORT }));
+    res.end(JSON.stringify({ ...rest, premium: entitled(), hasSyncToken: !!syncToken, syncTokenPreview, hasTwitchLogin: !!twitchUserToken, hasTelemetryPassphrase: !!telemetryPassphrase, lanHost, port: PORT }));
     return;
   }
 
@@ -3815,6 +3989,15 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
       config.syncEnabled = true;
     }
     if (body.clearToken === true) config.syncToken = "";
+    // Telemetry passphrase: same contract as the sync token. Only a non-empty value replaces it (the
+    // page never receives the saved one back), and clearTelemetryPassphrase removes it.
+    const touchedTelemetry = (typeof body.telemetryPassphrase === "string" && body.telemetryPassphrase.trim().length > 0)
+      || body.clearTelemetryPassphrase === true;
+    if (typeof body.telemetryPassphrase === "string" && body.telemetryPassphrase.trim())
+      config.telemetryPassphrase = body.telemetryPassphrase.trim();
+    if (body.clearTelemetryPassphrase === true) config.telemetryPassphrase = "";
+    if (typeof body.telemetryShare === "boolean") config.telemetryShare = body.telemetryShare;
+    if (touchedTelemetry || touchedLogPath) void telemetry.configure(config.telemetryPassphrase, config.logPath);
     if (typeof body.fabCapture === "boolean") config.fabCapture = body.fabCapture;
     if (typeof body.missionOcr === "boolean") config.missionOcr = body.missionOcr;
     if (typeof body.fabClaim === "boolean") config.fabClaim = body.fabClaim;
@@ -3849,6 +4032,12 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     if (typeof body.twitchClientId === "string") config.twitchClientId = body.twitchClientId.trim();
     if (typeof body.scFeedOpen === "boolean") config.scFeedOpen = body.scFeedOpen;
     if (typeof body.unlockAlertOpen === "boolean") config.unlockAlertOpen = body.unlockAlertOpen;
+    if (typeof body.gameDataUpdates === "boolean") {
+      const turnedOn = body.gameDataUpdates && config.gameDataUpdates === false;
+      config.gameDataUpdates = body.gameDataUpdates;
+      // Switched back on: catch up now rather than at the next hourly check.
+      if (turnedOn) { void gameData.check(); void refreshEvents(); }
+    }
     if (body.scFeedLinkTarget === "site" || body.scFeedLinkTarget === "source") config.scFeedLinkTarget = body.scFeedLinkTarget;
     if (typeof body.scFeedVoice === "boolean") config.scFeedVoice = body.scFeedVoice;
     if (typeof body.scFeedSound === "boolean") config.scFeedSound = body.scFeedSound;
@@ -3860,6 +4049,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     if (typeof body.haulingOpen === "boolean") config.haulingOpen = body.haulingOpen;
     if (typeof body.logViewOpen === "boolean") config.logViewOpen = body.logViewOpen;
     if (typeof body.verseFinderOpen === "boolean") config.verseFinderOpen = body.verseFinderOpen;
+    if (typeof body.guildsOpen === "boolean") config.guildsOpen = body.guildsOpen;
     if (typeof body.haulingShip === "string") config.haulingShip = body.haulingShip.trim();
     if (typeof body.webViewOpen === "boolean") config.webViewOpen = body.webViewOpen;
     // http/https only — this string ends up as an iframe src.
@@ -4022,6 +4212,24 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
   // Always 200 with a list — an empty list is a legitimate answer ("no events declared") and
   // must not be reported as an error the widget then has to distinguish from a real failure.
   // ?reload=1 re-reads events.json so a point value measured mid-event applies without a restart.
+  // Which game data this install is using, for the quiet line in Settings. ?check=1 checks now,
+  // from this machine only (a GET from the LAN must not start downloads), and is still a no-op when
+  // "Game data updates" is off: the client refuses inside check().
+  if (url === "/api/game-data" && req.method === "GET") {
+    const q = new URLSearchParams((req.url ?? "").split("?")[1] ?? "");
+    if (q.get("check") === "1" && fromThisMachine(req)) await gameData.check();
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ ...gameData.status(), inUse: tracker.loadedDataVersion }));
+    return;
+  }
+
+  // Guild Contracts widget. Polled; the view is local and small enough not to need a stream.
+  if (url === "/api/guilds" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(guilds.view()));
+    return;
+  }
+
   if (url?.startsWith("/api/events") && req.method === "GET") {
     const q = new URL(req.url ?? "", "http://x").searchParams;
     // ?reload=1 re-reads the file off disk (for a hand edit); ?refresh=1 re-checks the site
@@ -4071,9 +4279,12 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     const p = id
       ? tracker.answerRewardPrompt(id, typeof body.name === "string" ? body.name : null, source)
       : tracker.reportEventReward(event, tier as number, typeof body.name === "string" ? body.name : null, source);
+    // PTU MODE: the answer still fills in this player's own ladder, but it is marked as already
+    // reported so it is never sent — not now, and not once the log is back on LIVE.
+    if (p && !uploadsAllowed()) tracker.markRewardAnswerReported(p.id);
     // Push straight away rather than waiting out the retry timer: the player just answered a
     // question and the answer is small. A failure simply leaves it queued.
-    if (p) void flushRewardAnswers();
+    else if (p) void flushRewardAnswers();
     res.writeHead(p ? 200 : 409, { "Content-Type": "application/json" });
     res.end(JSON.stringify(p ? { ok: true } : { error: id ? "unknown_or_already_answered" : "unknown_event_or_tier" }));
     return;
@@ -4403,6 +4614,8 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
         // count. Deliberately NOT derived from `patch` above: that is the DATASET label and
         // currently reads 4.10.0-PTU even for a live build.
         logEnv: tracker.view().logEnv ?? "(no header seen)", envIsLive: tracker.view().envIsLive,
+        // Which published game data this install adopted, and how the last check ended.
+        gameData: gameData.status(),
         configPath,
         configSave: lastSaveError
           ? { ok: false, at: lastSaveError.at, error: lastSaveError.error }
@@ -4412,6 +4625,8 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
       // when SC_NO_SYNC is set (the throwaway first-run profile), and reporting only the setting
       // made diagnostics say sync was on while every push was being refused.
       sync: { enabled: config.syncEnabled === true, active: sync.active, token: syncToken },
+      // Connection state only: never the passphrase.
+      telemetry: { ...telemetry.status(), share: telemetryMayShare() },
       screenReading: {
         fabCapture: config.fabCapture === true,
         missionOcr: config.missionOcr === true,
@@ -4462,7 +4677,7 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
           if (!existsSync(p)) return { lines: [], note: "no sidecar.log — dev runs log to the terminal instead" };
           const st = statSync(p);
           let text = readFileSync(p, "utf8");
-          for (const secret of [config.syncToken, config.twitchUserToken, config.twitchRefreshToken]) {
+          for (const secret of [config.syncToken, config.twitchUserToken, config.twitchRefreshToken, config.telemetryPassphrase]) {
             if (secret && secret.length >= 8) text = text.split(secret).join("[redacted]");
           }
           const all = text.split(/\r?\n/).filter((l) => l.trim().length);
@@ -4901,6 +5116,13 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
   // 🔑 `url` is already stripped of its query string, so the key comes off `req.url` — a route
   // written as `url.startsWith("/api/mission-feedback?")` could never match.
   if (url === "/api/mission-feedback" && req.method === "POST") {
+    // PTU MODE: reports are crowdsourced LIVE facts, and the store uploads everything it holds, so
+    // a test-server answer is not kept. 409 is what the report card already reads as "not saved".
+    if (!uploadsAllowed()) {
+      res.writeHead(409, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ ok: false, error: "test_server" }));
+      return;
+    }
     const body = await readBody(req);
     // Ship comes from the log, never from a question — the player already told the game what
     // they were flying. Prefer the one captured AT COMPLETION over whatever they are in now:
@@ -4910,8 +5132,8 @@ async function handleRequest(req: import("node:http").IncomingMessage, res: Serv
     const at = completionShip && completionShip.key === key ? completionShip : null;
     const saved = missionFeedback.record({
       ...(body as object),
-      ship: at ? at.ship : shipName,
-      shipManufacturer: at ? at.manufacturer : shipManufacturer,
+      ship: at ? at.ship : currentShip(true).name,
+      shipManufacturer: at ? at.manufacturer : currentShip(true).manufacturer,
       changelist: tracker.view().build,
       appVersion: APP_VERSION,
     });
@@ -5086,6 +5308,17 @@ server.listen(PORT, async () => {
   console.log(`blueprints      →  http://localhost:${PORT}/missions.html`);
   console.log(`config page     →  http://localhost:${PORT}/config.html`);
   tracker.loadDataset();
+  // 5.0 rescaled every rep ladder: clear rep stored before it, once, and rebuild this era's from
+  // the 5.0 logs on disk. Before the seed, so the seed's own credits land on the cleared totals.
+  // A no-op on every start after the first (see resetRepForEra).
+  try {
+    // Gate first: collectLogPaths scans folders, so only pay for it when a reset is really due.
+    const r = tracker.repEraResetDue() ? tracker.resetRepForEra(collectLogPaths(config.logPath))
+      : { reset: false, cleared: 0, rebuilt: 0 };
+    if (r.reset) console.log(`[rep] 5.0 era reset: cleared ${r.cleared} giver record(s), rebuilt ${r.rebuilt} completion(s) from 5.0 logs`);
+  } catch (e) {
+    console.log(`[rep] 5.0 era reset failed, will retry next start: ${(e as Error).message}`);
+  }
   seedTrackerFromLog();
   // Push the existing collection + tracked mission once the log has been seeded.
   syncFull();

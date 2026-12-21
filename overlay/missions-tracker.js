@@ -616,6 +616,7 @@
     if (v.build && v.patch && !v.patch.includes(v.build)) patchTxt += " · build " + v.build;
     $("patch").textContent = patchTxt;
     renderEnvBadge(v);
+    renderRepReset(v);
     $("appVer").innerHTML = "SC Overlay" + (v.appVersion ? " v" + escapeHtml(v.appVersion) : "") + ' <span class="fv-beta">BETA</span>';
     $("collected").textContent = v.collectedTotal ?? 0;
     // The report is the ONLY completion summary now — the old in-panel `.cc` card (duration +
@@ -766,7 +767,9 @@
   // One blueprint row (odds already computed into b.oddsP).
   function rowHtml(b) {
     const ovr = b.source === "manual" ? '<span class="ovr">[manual]</span>'
-      : b.source === "default" ? '<span class="ovr def">[default]</span>' : "";
+      : b.source === "default" ? '<span class="ovr def">[default]</span>'
+      // PTU MODE: unlocked on this test server — kept on this PC only, never synced.
+      : b.source === "ptu" ? '<span class="ovr" title="Unlocked on the test server. Kept on this PC only.">[PTU]</span>' : "";
     const ch = b.oddsP == null
       ? '<span class="chance">—</span>'
       : '<span class="chance">' + (b.oddsP * 100 >= 10 ? Math.round(b.oddsP * 100) : (b.oddsP * 100).toFixed(1)) + "%</span>";
@@ -799,13 +802,13 @@
   // "what percent gets you what loot". Its per-tier collapse state (`evOpen`) went with it.
 
   /**
-   * "You are on a test server and your blueprints are NOT being recorded."
+   * "You are on a test server: your unlocks are kept on this PC only, and nothing is sent."
    *
    * 🔑 Driven by `v.envIsLive`, which the tracker copies straight off the same `isLiveEnv` the
    * gating uses — so the badge cannot claim one thing while the recorder does another.
-   * 🔴 NOT derived from `v.patch`. That string is the DATASET label and currently reads
-   * "4.10.0-PTU.12479687" purely because the bundled 4.10 data was extracted from PTU; on a real
-   * LIVE 4.10 build it would still say PTU, and a badge keyed on it would tell live players their
+   * 🔴 NOT derived from `v.patch`. That string is the DATASET label: it once read
+   * "4.10.0-PTU.12479687" purely because the bundled 4.10 data was extracted from PTU, and on a
+   * real LIVE 4.10 build it still said PTU. A badge keyed on it would tell live players their
    * progress was being thrown away.
    * 🔑 A null env is LIVE and shows nothing — attaching mid-session with no header is the common
    * case, and crying wolf there is worse than staying quiet.
@@ -819,12 +822,32 @@
     }
     const tag = (v.logEnv || "TEST").toUpperCase();
     badge.textContent = tag;
-    badge.title = "You're playing on " + tag + ", a test environment. Blueprints you earn here are " +
-      "NOT added to your collection and are not synced — only LIVE progress counts. " +
-      "Everything else in the app works normally.";
+    // PTU MODE (Sub, 2026-12-04): unlocks here go to a separate list on this PC, wiped when a new
+    // PTU version starts, and NOTHING is sent to subliminal.gg while on a test server.
+    badge.title = "You're playing on " + tag + ", a test server. Blueprints you unlock here are kept " +
+      "on this PC only, in a separate " + tag + " list. They are not added to your LIVE collection. " +
+      "The list is cleared when a new " + tag + " version starts. Nothing is sent to subliminal.gg " +
+      "while you are on " + tag + ". Everything else in the app works normally.";
     badge.hidden = false;
-    line.textContent = "· " + tag + " — blueprints not counted";
+    const n = v.ptuUnlockCount || 0;
+    line.textContent = "· " + tag + " — " + (n ? n + " unlock" + (n === 1 ? "" : "s") + " kept on this PC only" : "unlocks kept on this PC only");
     line.hidden = false;
+  }
+
+  // The one-time "reputation reset for 5.0" notice (see resetRepForEra in src/missions.ts). Drawn
+  // only inside the app: an OBS browser source or a plain tab has no overlayApi, and a notice
+  // nobody there can usefully act on would sit on stream until it was dismissed in the app.
+  function renderRepReset(v) {
+    const box = $("repReset");
+    if (!box) return;                            // older markup — never throw over chrome
+    box.hidden = !(v.repResetNotice && window.overlayApi);
+  }
+  {
+    const ok = $("repResetOk");
+    if (ok) ok.addEventListener("click", () => {
+      $("repReset").hidden = true;               // at once; the sidecar's broadcast confirms it
+      fetch("/api/rep/reset-notice", { method: "POST" }).catch(() => { /* next view re-shows it */ });
+    });
   }
 
   function escapeHtml(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
@@ -1759,6 +1782,11 @@
   // control posts on click, and ignoring the whole section is how you opt out.
   function reportAsk(c) {
     if (!c.contractKey) return ""; // never resolved to a dataset mission — nothing to file against
+    // PTU MODE: reports are LIVE facts, and the sidecar refuses one from a test server. Say so
+    // rather than ask questions whose answers go nowhere.
+    if (current && current.envIsLive === false) {
+      return '<div class="mr-ask"><div class="mr-known">Test server — mission reports are not collected here.</div></div>';
+    }
     let h = '<div class="mr-ask"><div class="mr-askhead">Help everyone else</div>';
 
     const known = c.classification && c.classification.combat;

@@ -16,6 +16,7 @@ import { HaulingTracker } from "./hauling.js";
 import { HaulingDataStore } from "./hauling-data.js";
 import { HAUL_SCENARIOS, haulReplayLines, type HaulScenario } from "./dev-replay.js";
 import { boxSetFrom, buildHaulingPlan } from "./hauling-plan.js";
+import { packCargo, itemsFromBoxes } from "./cargo-pack.js";
 
 let failures = 0;
 const check = (name: string, ok: boolean, extra = "") => {
@@ -669,6 +670,97 @@ check("an empty board quotes no rate at all",
   check("picking it by name plans against its 240 SCU hold",
     picked.ship?.className === "RSI_Constellation_Mk5_Centaurus" && picked.ship.totalScu === 240 && picked.ship.source === "manual",
     JSON.stringify(picked.ship && { c: picked.ship.className, s: picked.ship.totalScu, src: picked.ship.source }));
+}
+
+// ── 4.10.3: the RSI Galaxy with its cargo module (Sub, 2026-11-12) ──
+// Measured from the 4.10.3-LIVE.13165946 datacore by tools/build-ships-extra.mjs, which lands in
+// data/ships-extra.json and is merged OVER ships.json. Hull: two 2x4x4 rear grids. Cargo module:
+// two 4x16x4 bays plus a lift whose own loadout carries a 6x12x2 grid. 🔴 5.0.0-LIVE.13468618 made
+// the lift grid 6x12x3 (re-measured by the same tool), so the module is 792 SCU since 5.0, not 720.
+{
+  const raw = JSON.parse(readFileSync(join(DATA_DIR, "ships.json"), "utf8"));
+  // Since 4.10.3 build-ships.mjs emits a Galaxy of its own, but without the module (500 SCU).
+  check("ships.json alone has no 792 SCU Galaxy (or the merge checks below are free)",
+    raw.ships.RSI_Galaxy?.totalScu !== 792, String(raw.ships.RSI_Galaxy?.totalScu));
+  const gx = data.ship("RSI_Galaxy");
+  check("the Galaxy is a hull, 792 SCU with the cargo module", gx?.totalScu === 792, String(gx?.totalScu));
+  const shape = (gx?.grids ?? []).map((g) => `${g.w}x${g.l}x${g.h}:${g.maxBox?.x}x${g.maxBox?.y}x${g.maxBox?.z}`).join(",");
+  check("...five grids: two module bays, the lift, two rear grids, with their box caps",
+    shape === "4x16x4:2x8x2,4x16x4:2x8x2,6x12x3:2x8x2,2x4x4:2x4x2,2x4x4:2x4x2", shape);
+  const lift = (gx?.grids ?? []).filter((g) => String(g.port).startsWith("hardpoint_lift"));
+  const liftScu = lift.reduce((n, g) => n + g.w * g.l * g.h, 0);
+  check("...216 SCU of it is on the lift, 576 inside the ship",
+    lift.length === 1 && liftScu === 216 && (gx?.totalScu ?? 0) - liftScu === 576, `${liftScu}`);
+  const extra = JSON.parse(readFileSync(join(DATA_DIR, "ships-extra.json"), "utf8"));
+  check("...and the merge kept every ships.json hull",
+    data.counts().ships === new Set([...Object.keys(raw.ships), ...Object.keys(extra.ships)]).size,
+    String(data.counts().ships));
+  check("its display name resolves to the class",
+    data.ship("RSI Galaxy (Cargo Module)")?.className === "RSI_Galaxy",
+    String(data.ship("RSI Galaxy (Cargo Module)")?.className));
+  // The lift is 12 cells long, so a 32 SCU stick (2x8x2, Y only) fits once per row: 3 on the lift,
+  // 8 per module bay, none in the rear grids (capped at 16 SCU). 19 x 32 + 7 x 16 fills 720; the
+  // lift's third cell layer (6x12x1, 72 SCU) only takes 1-high boxes, so 36 x 2 SCU fill the rest.
+  const G = (gx?.grids ?? []).map((g) => ({ name: String(g.port), w: g.w, l: g.l, h: g.h, maxBox: g.maxBox ?? undefined }));
+  const box = (n: number, scu: number, dims: [number, number, number]) =>
+    Array.from({ length: n }, () => ({ scu, dims, confidence: "confirmed" as const }));
+  const only32 = packCargo(G, itemsFromBoxes(box(22, 32, [2, 8, 2]), "gx"));
+  check("...takes at most nineteen 32 SCU boxes (three on the lift)",
+    only32.placements.length === 19 && only32.placements.filter((p) => p.grid.startsWith("hardpoint_lift")).length === 3,
+    `${only32.placements.length} placed`);
+  const full = packCargo(G, itemsFromBoxes([...box(19, 32, [2, 8, 2]), ...box(7, 16, [2, 4, 2]), ...box(36, 2, [1, 2, 1])], "gx"));
+  check("...and 19 x 32 + 7 x 16 + 36 x 2 fills all 792", full.fits && full.unplaced.length === 0, `${full.unplaced.length} left`);
+  // The log names the ship by class + entity id; the tracker strips the id.
+  const tracker = new HaulingTracker();
+  const ev = parseMissionEvent(parseLine(
+    "<2026-11-12T20:00:00.000Z> [Notice] <Vehicle Control Flow> CVehicleMovementBase::SetDriver: Local client node [1234] requesting control token for 'RSI_Galaxy_987654321' [987654321] [Team_CGP4][Vehicle]"));
+  if (ev) tracker.apply(ev);
+  const fromLog = buildHaulingPlan(tracker.view(), data);
+  check("flying one (from the log) plans against its 792 SCU hold",
+    fromLog.ship?.className === "RSI_Galaxy" && fromLog.ship.totalScu === 792,
+    JSON.stringify(fromLog.ship && { c: fromLog.ship.className, s: fromLog.ship.totalScu, src: fromLog.ship.source }));
+}
+
+// ── 4.10.3: the Anvil Liberator (Sub, 2026-11-12) ──
+// Three grids straight off the hull, all loadout-by-UUID, so build-ships.mjs sees none of them.
+// The odd one is the hangar: 5 cells long with a 16 SCU cap, so 16s fill 64 of its 80 SCU and the
+// last 1-cell strip only takes 2 SCU boxes or smaller.
+{
+  const raw = JSON.parse(readFileSync(join(DATA_DIR, "ships.json"), "utf8"));
+  // Since 4.10.3 build-ships.mjs emits the Liberator too, under its own port names; the
+  // hardpoint_* names asserted below only come from ships-extra.json, so the merge must win.
+  check("ships.json alone has no hardpoint-named Liberator (or the checks below are free)",
+    !(raw.ships.ANVL_Liberator?.grids ?? []).some((g: { port?: string }) => String(g.port).startsWith("hardpoint_")),
+    (raw.ships.ANVL_Liberator?.grids ?? []).map((g: { port?: string }) => g.port).join(","));
+  const lib = data.ship("ANVL_Liberator");
+  const shape = (lib?.grids ?? []).map((g) => `${g.port}:${g.w}x${g.l}x${g.h}:${g.maxBox?.x}x${g.maxBox?.y}x${g.maxBox?.z}`).join(",");
+  check("the Liberator is 400 SCU in three grids, with their box caps",
+    lib?.totalScu === 400 && shape ===
+      "hardpoint_cargo_garage_a:6x8x4:2x8x2,hardpoint_cargo_garage_b:4x8x4:2x8x2,hardpoint_cargo_hangar:4x5x4:2x4x2",
+    `${lib?.totalScu} ${shape}`);
+  check("its display name resolves to the class",
+    data.ship("Anvil Liberator")?.className === "ANVL_Liberator", String(data.ship("Anvil Liberator")?.className));
+  const G = (lib?.grids ?? []).map((g) => ({ name: String(g.port), w: g.w, l: g.l, h: g.h, maxBox: g.maxBox ?? undefined }));
+  const box = (n: number, scu: number, dims: [number, number, number]) =>
+    Array.from({ length: n }, () => ({ scu, dims, confidence: "confirmed" as const }));
+  const only32 = packCargo(G, itemsFromBoxes(box(14, 32, [2, 8, 2]), "lib"));
+  check("...takes at most ten 32 SCU boxes, none of them in the hangar",
+    only32.placements.length === 10 && !only32.placements.some((p) => p.grid === "hardpoint_cargo_hangar"),
+    `${only32.placements.length} placed`);
+  const only16 = packCargo(G, itemsFromBoxes(box(30, 16, [2, 4, 2]), "lib"));
+  const hangar16 = only16.placements.filter((p) => p.grid === "hardpoint_cargo_hangar").reduce((n, p) => n + p.scu, 0);
+  check("...the hangar takes only 64 SCU of 16s (a 1-cell strip is left over)", hangar16 === 64, String(hangar16));
+  const full = packCargo(G, itemsFromBoxes([...box(10, 32, [2, 8, 2]), ...box(4, 16, [2, 4, 2]), ...box(8, 2, [1, 2, 1])], "lib"));
+  check("...and 10 x 32 + 4 x 16 + 8 x 2 fills all 400", full.fits && full.unplaced.length === 0, `${full.unplaced.length} left`);
+}
+
+// 🔑 A class name's CASE is not stable across builds: 5.0.0-PTU.13340069 emits `argo_mpuv_1t`
+// where 4.10.3 said `ARGO_MPUV_1T`. The lookup must not care which build's spelling it is given.
+{
+  const exact = data.ship("RSI_Constellation_Mk5_Centaurus");
+  check("a class looked up in another case resolves to the same hull",
+    !!exact && data.ship("rsi_constellation_mk5_centaurus") === exact && data.ship("RSI_CONSTELLATION_MK5_CENTAURUS") === exact,
+    String(data.ship("rsi_constellation_mk5_centaurus")?.className));
 }
 
 // The bundle really is on disk where the server will look for it.

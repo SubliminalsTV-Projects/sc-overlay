@@ -22,6 +22,7 @@ import { BlueprintDetailStore, type BlueprintDetail } from "./blueprint-detail.j
 import { Phrasebook, type PhrasebookInfo } from "./localization.js";
 import { normRep, repFloorForRank } from "./rep-page.js";
 import type { SyncSource } from "./sync.js";
+import { RE_ENV, isLiveEnvTag, compareFamily } from "./game-env.js";
 import {
   tiersCrossed, receiptForCrossing, candidateForTier, isPromptDue, shouldAsk,
   RECEIPT_WINDOW_MS, PROMPT_DWELL_MS,
@@ -616,7 +617,9 @@ export interface Dataset {
  *  a site-side hand-tick is a claim, a fabricator confirmation is a claim BACKED BY a
  *  screen the player was looking at. Telling them apart is what makes the "this item is
  *  never in anyone's logs" analysis trustworthy. */
-export type BlueprintSource = "in-game" | "manual" | "fab" | "default" | null;
+/** "ptu" = received on the test server being read right now. Display only: it never reaches
+ *  sync, which builds its list from `observed`/`fabOwned`/`overrides`, not from this. */
+export type BlueprintSource = "in-game" | "manual" | "fab" | "default" | "ptu" | null;
 
 export interface BlueprintStatus {
   name: string;
@@ -757,10 +760,10 @@ export interface TrackedView {
    * `"TECH-PREVIEW"`, `"EPTU"` — or null when no header has been seen this session.
    *
    * 🔴 **THE LOG HEADER IS THE ONLY TRUTH HERE. Never derive this from `patch`.** That string is
-   * the DATASET label: it currently reads `4.10.0-PTU.12479687` because the bundled 4.10 dataset
-   * was built from a PTU extraction, and it would keep saying PTU on a genuinely LIVE 4.10 build
-   * until someone builds a live dataset. Reading the environment off it would tell live players
-   * their progress is not counting.
+   * the DATASET label: it once read `4.10.0-PTU.12479687` because the bundled 4.10 dataset was
+   * built from a PTU extraction, and it kept saying PTU on a genuinely LIVE 4.10 build until a live
+   * dataset was built. Reading the environment off it would tell live players their progress is
+   * not counting.
    */
   logEnv: string | null;
   /**
@@ -773,6 +776,11 @@ export interface TrackedView {
    * they drift.
    */
   envIsLive: boolean;
+  /** Show the one-time "reputation was reset for 5.0" notice. See resetRepForEra. */
+  repResetNotice: boolean;
+  /** Blueprints received on the test server being read right now, kept on this PC only (never
+   *  synced, never in the real collection). 0 on LIVE. See `ptuUnlocks`. */
+  ptuUnlockCount: number;
   contractKey: string | null;
   title: string | null;
   generator: string | null;
@@ -857,7 +865,7 @@ export interface TrackedView {
    *  "Blueprint Received" pop card — shown regardless of which mission is displayed, so a
    *  receipt is never missed when it lands on a same-named mission you aren't viewing.
    *  null until a blueprint is received live this session. `at` = the log receipt time. */
-  justReceived: (BlueprintReward & { at: string }) | null;
+  justReceived: (BlueprintReward & { at: string; ptu?: boolean }) | null;
   /**
    * Blueprints the log recorded that we could not place — the raw string the game wrote,
    * newest first — plus whether a modified language file is what is doing the renaming.
@@ -916,7 +924,7 @@ export interface TrackedView {
     poolProgress: { owned: number; total: number } | null;
     /** What the game data already says the mission involves. `combat: null` is what makes
      *  the report ask the player instead of telling them. */
-    classification: { combat: CombatProfile | null; activity: MissionActivity | null; source: "generator" | "missionType" | null };
+    classification: { combat: CombatProfile | null; activity: MissionActivity | null; source: "generator" | "missionType" | "guild" | null };
   } | null;
   /** The manually-pinned missionId, or null when auto-following. */
   selectedId: string | null;
@@ -982,6 +990,12 @@ interface Persisted {
   /** giver -> the last REP-page scan. Purely additive: an older state file simply has none, and
    *  the app behaves exactly as it did before scanning existed. See applyRepScan. */
   repScanned?: Record<string, { scope: string; rank: number; at: number }>;
+  /** The rep era (REP_ERA) the three rep fields above were recorded in. ABSENT in every state file
+   *  written before 5.0's ladder rescale, and that absence is the upgrade signal: resetRepForEra
+   *  clears the old rep once and writes this, so it can never run twice. */
+  repEra?: string;
+  /** True while the player has not yet dismissed the one-time "rep was reset for 5.0" notice. */
+  repResetNotice?: boolean;
   /** normalized mission TITLE -> how many times it's been completed. The log never reports a
    *  mission's guaranteed physical rewards (ships, armour sets), but it DOES report the
    *  completion — so a completed count is the only honest "you actually received this" signal.
@@ -1214,11 +1228,34 @@ function* readLines(path: string): Generator<string> {
   } finally { closeSync(fd); }
 }
 
-export function familyAtLeast48(family: string | null): boolean {
-  if (!family) return false;
-  const [maj, min] = family.split(".").map(Number);
-  if (!Number.isFinite(maj) || !Number.isFinite(min)) return false;
-  return maj > 4 || (maj === 4 && min >= 8);
+/** The reputation ERA this build counts rep in. 🔴 5.0 RESCALED EVERY REP LADDER (Bounty Hunters
+ *  Guild's top rank went 480,000 → 128,550; Hauling Member 5,250 → 950), so a total summed from
+ *  4.10's awards reads as a far higher rank on 5.0's ladder. Rep is therefore only counted from
+ *  logs of this family onward, and rep stored before it is cleared ONCE on upgrade — see
+ *  resetRepForEra (Sub, 2026-12-20). It replaces the old 4.8-wipe window, which 5.0 supersedes.
+ *  Raise it only if CIG rescales the ladders again; raising it re-runs the reset for everyone. */
+export const REP_ERA = "5.0";
+
+/** Does a log of this version family (major.minor from its header) count toward rep? Numeric,
+ *  not string, compare ("5.10" is newer than "5.9"). Unknown reads as NO, conservatively: an
+ *  unheadered log cannot prove it is from this era. */
+export function inRepEra(family: string | null): boolean {
+  if (!family || !/^\d+\.\d+$/.test(family)) return false;
+  return compareFamily(family, REP_ERA) >= 0;
+}
+
+/** A log's header, read for the two things every rep/receipt scan gates on: is it a LIVE (PUB)
+ *  session, and which version family wrote it. One copy, because two copies of a gate drift.
+ *  Null when the file cannot be read. */
+function logHeaderGate(path: string): { live: boolean; family: string | null } | null {
+  const head = readHead(path);
+  if (!head) return null;
+  // Environment tag lives in the header (--envtag='PUB' / Environment: PUB). Anything not PUB is a
+  // test environment. A header with no tag at all reads as live, as it always has.
+  const env = /--envtag=.?([A-Za-z0-9_]+)|Environment:\s*([A-Za-z0-9_]+)/.exec(head);
+  const tag = (env?.[1] || env?.[2] || "").toUpperCase();
+  const famM = /(?:Product|File)Version:\s*(\d+\.\d+)/.exec(head);
+  return { live: !tag || tag === "PUB", family: famM?.[1] ?? null };
 }
 
 /** Which rep scope is a giver's PRIMARY, mobiGlas-facing standing when a mission grants
@@ -1311,6 +1348,9 @@ export interface MissionTrackerOptions {
    * current without re-shipping. Always falls back to bundled data when offline.
    */
   remoteBaseUrl?: string;
+  /** The "Game data updates" setting (game-data.ts). false = local only: `remoteBaseUrl` is still
+   *  used to build image links, but no dataset is downloaded. Default: allowed. */
+  allowFetch?: () => boolean;
 }
 
 /** Normalize a mission title for screen-OCR matching: uppercase, strip everything but
@@ -1397,6 +1437,7 @@ export class MissionTracker extends EventEmitter {
   private stateDir: string;
   private statePath: string;
   private remoteBaseUrl?: string;
+  private allowFetch: () => boolean = () => true;
 
   private dataset: Dataset | null = null;
   /** Per-blueprint crafting detail (recipe/dismantle/stats/manufacturer), following the
@@ -1416,7 +1457,7 @@ export class MissionTracker extends EventEmitter {
   /** Whether receipts from the log currently being read should count toward the real
    *  collection. See logEnv. */
   private get isLiveEnv(): boolean {
-    return this.logEnv === null || this.logEnv === "PUB";
+    return isLiveEnvTag(this.logEnv);
   }
 
   /**
@@ -1514,6 +1555,11 @@ export class MissionTracker extends EventEmitter {
   /** missionIds already credited to repWitnessed — see accrueForCompletion. Persisted, because
    *  the over-count it prevents is itself persisted. */
   private repAccruedMissionIds = new Set<string>();
+  /** See Persisted.repEra. Defaults to the CURRENT era, so a fresh install (no state file) is never
+   *  "reset"; loadState replaces it with whatever the file says, null when it says nothing. */
+  private repEra: string | null = REP_ERA;
+  /** See Persisted.repResetNotice. */
+  private repResetNotice = false;
   /** giver -> rank index -> the ITEMS that rank's missions hand over. Lazily built per giver
    *  (scanning every mission for each view build would be silly) and dropped on a new dataset. */
   private rankRewards = new Map<string, Map<number, string[]>>();
@@ -1556,7 +1602,22 @@ export class MissionTracker extends EventEmitter {
   private unrecognized = new Map<string, string>();
   /** The last blueprint received live this session (real-time only), for the global receipt
    *  pop card. Persists in the view (client dedupes by `at`); overwritten by the next receipt. */
-  private justReceived: (BlueprintReward & { at: string }) | null = null;
+  private justReceived: (BlueprintReward & { at: string; ptu?: boolean }) | null = null;
+  /**
+   * PTU MODE: blueprints received on a test server, per environment (PTU and EPTU are separate
+   * servers), kept in their OWN file, `ptu-unlocks.json`, beside `collected.json`.
+   *
+   * Sub's design, 2026-12-04: a player can see what they got on the PTU, but it never reaches the
+   * website and never joins the real collection. The list is wiped the first time the log shows a
+   * NEWER version on that server (5.0 → 5.1), because CIG wipes the PTU at each new patch.
+   * 🔑 Its own file, not a field in collected.json. `observed` is what SiteSync pushes with
+   *  replace:true, so the PTU list must not be one refactor away from it; and a separate file means
+   *  an older app build cannot read it as anything at all.
+   * 🔑 An OLDER version never wipes. The rotated-log seed replays backups oldest first, so a 4.10
+   *  PTU backup can be read after a 5.0 list already exists; it must neither wipe nor add to it.
+   */
+  private ptuUnlocks = new Map<string, { family: string | null; got: Map<string, string> }>();
+  private ptuPath = "";
   private overrides = new Map<string, boolean>();
 
   /** missionId -> info, built from accept + marker events. `acceptedAt` (log time,
@@ -1634,11 +1695,14 @@ export class MissionTracker extends EventEmitter {
     this.detail = new BlueprintDetailStore(opts.dataDir);
     this.phrasebook = new Phrasebook(opts.dataDir);
     this.remoteBaseUrl = opts.remoteBaseUrl;
+    if (opts.allowFetch) this.allowFetch = opts.allowFetch;
     this.stateDir =
       opts.stateDir ??
       join(process.env.APPDATA ?? process.env.HOME ?? ".", "sc-blueprint-tracker");
     this.statePath = join(this.stateDir, "collected.json");
+    this.ptuPath = join(this.stateDir, "ptu-unlocks.json");
     this.loadState();
+    this.loadPtuUnlocks();
     this.loadRepScopes();
     this.loadEvents();
   }
@@ -1681,6 +1745,26 @@ export class MissionTracker extends EventEmitter {
     this.emit("change");
   }
 
+  /** Re-read every game dataset from disk: the game-data client (game-data.ts) has just put a newer
+   *  publish in place. Picks the dataset exactly as a patch detect does, so the build's own publish
+   *  still wins over the lane's `latest`. */
+  reloadGameData(): void {
+    this.loadRepScopes();
+    this.loadDataset(this.detectedChangelist ?? undefined);
+    this.emit("change");
+  }
+
+  /** Which lane of published game data the watched game reads: a test-server log is "ptu", anything
+   *  else (including no log yet) is "live". Same rule as `ensureDataset`'s slot. */
+  get dataLane(): "live" | "ptu" {
+    return isLiveEnvTag(this.logEnv) ? "live" : "ptu";
+  }
+
+  /** The version of the blueprint dataset currently loaded, or null before one is. */
+  get loadedDataVersion(): string | null {
+    return this.dataset?.version ?? null;
+  }
+
   // ---- dataset / patch ----
 
   /** Detect the patch from a raw log line and (re)load the matching dataset.
@@ -1696,8 +1780,10 @@ export class MissionTracker extends EventEmitter {
     // blueprints into the real collection and SiteSync pushed them with replace:true — as
     // if earned on live. Sub, 2026-08-01: "no one's gonna want to track the PTU."
     // Detected here because every line already passes through this method.
-    const env = /--envtag=.?([A-Za-z0-9_]+)|Environment:\s*([A-Za-z0-9_]+)/.exec(rawLine);
+    const env = RE_ENV.exec(rawLine);
+    const prevEnv = this.logEnv;
     if (env) this.logEnv = (env[1] || env[2] || "").toUpperCase() || null;
+    const envChanged = this.logEnv !== prevEnv;
 
     const fam = rawLine.match(/(?:Product|File)Version:\s*(\d+\.\d+)/);
     const familyChanged = !!fam && fam[1] !== this.detectedFamily;
@@ -1706,7 +1792,79 @@ export class MissionTracker extends EventEmitter {
     const clChanged = !!cl && cl !== this.detectedChangelist;
     if (clChanged) this.detectedChangelist = cl;
     if (clChanged) void this.ensureDataset(cl!);
+    // 🔑 The changelist can be read BEFORE the environment line, so the first fetch may have looked
+    // in the LIVE place. A PTU build's data is only in the PTU slot: look again once we know.
+    else if (envChanged && this.detectedChangelist && !isLiveEnvTag(this.logEnv)) void this.ensureDataset(this.detectedChangelist);
     else if (familyChanged) this.loadDataset(this.detectedChangelist ?? undefined);
+    if (env || familyChanged) this.notePtuVersion();
+    // Tell the listeners when the server flips: the PTU badge redraws, and on a return to LIVE the
+    // sync that was held (sync.ts) is marked dirty and sends the real collection again.
+    if (envChanged) this.emit("change");
+  }
+
+  /** PTU MODE: the list for this test server belongs to ONE version. The first time the log shows
+   *  a NEWER version there, the old list is wiped (Sub, 2026-12-04: CIG wipes the PTU each patch).
+   *  An older version (a rotated backup being replayed) never wipes. See `ptuUnlocks`. */
+  private notePtuVersion(): void {
+    const env = this.logEnv, fam = this.detectedFamily;
+    if (isLiveEnvTag(env) || !fam) return;
+    const s = this.ptuUnlocks.get(env!);
+    if (!s || s.family === fam) return;
+    if (s.family && compareFamily(fam, s.family) < 0) return;
+    const wiped = s.got.size;
+    if (s.family && wiped) console.log(`[ptu] ${env} moved ${s.family} -> ${fam}: wiping ${wiped} PTU unlock(s), as the server did`);
+    if (s.family) s.got.clear();
+    s.family = fam;
+    this.savePtuUnlocks();
+    this.emit("change");
+  }
+
+  /** A blueprint received on a test server: kept on this PC, in the PTU list only. */
+  private notePtuReceipt(rawName: string, ts: string | null | undefined): void {
+    const env = this.logEnv!;
+    const fam = this.detectedFamily;
+    let s = this.ptuUnlocks.get(env);
+    if (!s) { s = { family: fam, got: new Map() }; this.ptuUnlocks.set(env, s); }
+    // A receipt replayed from an OLDER version's backup is not part of this version's list.
+    if (fam && s.family && compareFamily(fam, s.family) < 0) return;
+    if (!s.family && fam) s.family = fam;
+    const { name } = this.toEnglish(rawName);
+    if (s.got.has(name)) return;
+    const at = ts ?? new Date().toISOString();
+    s.got.set(name, at);
+    const t = Date.parse(at);
+    if (!Number.isFinite(t) || Date.now() - t < COMPLETION_FRESH_MS) {
+      this.justReceived = { ...this.blueprintReward(name), at, ptu: true };
+    }
+    this.savePtuUnlocks();
+    this.emit("change");
+  }
+
+  private ptuGotForCurrentEnv(): Map<string, string> | null {
+    if (this.isLiveEnv) return null;
+    const s = this.ptuUnlocks.get(this.logEnv!);
+    return s && s.got.size ? s.got : null;
+  }
+
+  private loadPtuUnlocks(): void {
+    try {
+      const d = JSON.parse(readFileSync(this.ptuPath, "utf8")) as
+        { envs?: Record<string, { family?: string | null; got?: Record<string, string> }> };
+      for (const [env, v] of Object.entries(d.envs ?? {})) {
+        this.ptuUnlocks.set(env, { family: v.family ?? null, got: new Map(Object.entries(v.got ?? {})) });
+      }
+    } catch { /* no PTU list yet */ }
+  }
+
+  private savePtuUnlocks(): void {
+    const envs: Record<string, { family: string | null; got: Record<string, string> }> = {};
+    for (const [env, v] of this.ptuUnlocks) envs[env] = { family: v.family, got: Object.fromEntries(v.got) };
+    try {
+      if (!existsSync(this.stateDir)) mkdirSync(this.stateDir, { recursive: true });
+      const tmp = this.ptuPath + ".tmp";
+      writeFileSync(tmp, JSON.stringify({ schema: "sc-ptu-unlocks/1", envs }, null, 2));
+      renameSync(tmp, this.ptuPath);
+    } catch { /* non-fatal */ }
   }
 
   /**
@@ -1777,26 +1935,32 @@ export class MissionTracker extends EventEmitter {
     // synchronous for the bundled case — callers that read view() right after a patch
     // detect (and the tests) depend on that.
     if (this.remoteBaseUrl) {
-      await this.fetchIfMissing(`blueprints.${changelist}.json`);
+      // 🔑 PTU MODE reads the site's PTU SLOT (`/sc/ptu/`), never the LIVE location. A PTU build is
+      // published only there, so the site's version picker and `latest` never show it (Sub,
+      // 2026-12-03). It also ships that build's mission facts, which LIVE bundles instead.
+      const ptu = !isLiveEnvTag(this.logEnv);
+      const slot = ptu ? "/ptu" : "";
+      await this.fetchIfMissing(`blueprints.${changelist}.json`, slot);
       // Pull the matching crafting-detail dataset too, so a patch fetched online gets its
       // recipes/stats — not just its pools. Independent + best-effort: missing detail only
       // costs the recipe panel, never the pools.
-      await this.fetchIfMissing(`blueprint-detail.${changelist}.json`);
+      await this.fetchIfMissing(`blueprint-detail.${changelist}.json`, slot);
       // The phrasebook for this patch. Same best-effort treatment: without it a player on a
       // newly-fetched patch falls back to lang.latest.json, so anything the patch ADDED is
       // unresolvable for them — invisible, since their receipts still parse.
-      await this.fetchIfMissing(`lang.${changelist}.json`);
+      await this.fetchIfMissing(`lang.${changelist}.json`, slot);
+      if (ptu) await this.fetchIfMissing(`mission-facts.${changelist}.json`, slot);
     }
     this.loadDataset(changelist);
   }
 
   /** Download data/<file> from the remote endpoint into the writable data dir when it's
    *  not already present. Offline-safe + validated before caching; a failure is a no-op. */
-  private async fetchIfMissing(file: string): Promise<void> {
+  private async fetchIfMissing(file: string, slot = ""): Promise<void> {
     const local = join(this.dataDir, file);
-    if (existsSync(local) || !this.remoteBaseUrl) return;
+    if (existsSync(local) || !this.remoteBaseUrl || !this.allowFetch()) return;
     try {
-      const res = await fetch(`${this.remoteBaseUrl}/${file}`);
+      const res = await fetch(`${this.remoteBaseUrl}${slot}/${file}`);
       if (res.ok) {
         const text = await res.text();
         JSON.parse(text); // validate before caching
@@ -2110,7 +2274,8 @@ export class MissionTracker extends EventEmitter {
         this.noteReceiptForEvent(ev.name, ev.ts);
         // Dropped here rather than filtered later: `observed` is the authoritative set
         // SiteSync pushes with replace:true, so anything that reaches it is already live.
-        if (!this.isLiveEnv) break;
+        // PTU MODE: a test-server receipt goes to the separate PTU list instead (`ptuUnlocks`).
+        if (!this.isLiveEnv) { this.notePtuReceipt(ev.name, ev.ts); break; }
         // Translate at the EDGE. `observed` is the authoritative set SiteSync pushes with
         // replace:true and the site renders from, so it must always speak English — a German
         // player's collection has to be the same collection as everyone else's. Everything
@@ -2315,7 +2480,8 @@ export class MissionTracker extends EventEmitter {
       return;
     }
     // Real-time completion: fold its rep gain into the giver's witnessed total for the rep bar.
-    // The current session is always the current patch (post-4.8-wipe), so no window check.
+    // The current session is normally the current patch, so the only window check is the
+    // REP_ERA one below, for a header that positively says otherwise.
     //
     // 🔴 GATED ON A PERSISTED PER-MISSION SET, NOT on the guard above. Measured on Sub's real
     // 4.9 logs (2026-08-03): every single completion reaches beginCompletion **three** times —
@@ -2337,11 +2503,20 @@ export class MissionTracker extends EventEmitter {
     // handler) — good enough to draw a merged pool, but for rep it would silently pick one
     // variant's award out of several that differ. The title index is the right answer there:
     // it collapses same-title variants to the MIN, which under-claims instead of guessing.
-    this.accrueForCompletion(
-      missionId,
-      title ?? info?.title ?? null,
-      info?.ambiguous ? null : info?.contractKey ?? null,
-    );
+    //
+    // PTU MODE (Sub, 2026-12-04): reputation earned on a test server is not your LIVE standing,
+    // so a PTU completion credits nothing. Gated HERE rather than inside accrueForCompletion,
+    // because "Verify from logs" also calls it and must still rebuild from your LIVE logs while
+    // the game happens to be on the PTU (that rebuild already skips non-LIVE logs itself).
+    // 5.0 RESCALE: a session KNOWN to be from before REP_ERA credits nothing either — its awards
+    // are on the old ladder. Unknown (attached mid-session, no header) still credits, as above.
+    if (this.isLiveEnv && (this.detectedFamily == null || inRepEra(this.detectedFamily))) {
+      this.accrueForCompletion(
+        missionId,
+        title ?? info?.title ?? null,
+        info?.ambiguous ? null : info?.contractKey ?? null,
+      );
+    }
     this.forcedBlueprints = null; // a new completion never inherits the last one's dev override
     this.completion = {
       missionId,
@@ -2935,21 +3110,17 @@ export class MissionTracker extends EventEmitter {
       // Reading each log with readFileSync().split() OOM-killed the sidecar at V8's 4 GB heap
       // limit on Sub's 291-file / 1.2 GB set (see readLines). Reading the header separately also
       // means a wrong-environment log costs one page instead of its whole size.
-      const head = readHead(p);
-      if (!head) continue; // unreadable
-      // Environment tag lives in the header (--envtag='PUB' / Environment: PUB).
+      const gate = logHeaderGate(p);
+      if (!gate) continue; // unreadable
       // Anything not PUB is a test environment — skip it.
-      const env = /--envtag=.?([A-Za-z0-9_]+)|Environment:\s*([A-Za-z0-9_]+)/.exec(head);
-      const tag = (env?.[1] || env?.[2] || "").toUpperCase();
-      if (tag && tag !== "PUB") {
+      if (!gate.live) {
         skipped++;
         continue;
       }
-      // Version family (major.minor) from the header — the 4.8 wipe means only 4.8+
-      // completions count toward the rep bar (blueprints are unaffected, so they still
+      // Version family (major.minor) from the header — 5.0 rescaled the rep ladders, so only
+      // REP_ERA+ completions count toward the rep bar (blueprints are unaffected, so they still
       // count from every PUB log regardless of family).
-      const famM = /(?:Product|File)Version:\s*(\d+\.\d+)/.exec(head);
-      const inWindow = familyAtLeast48(famM?.[1] ?? null);
+      const inWindow = inRepEra(gate.family);
       files++;
       for (const line of readLines(p)) {
         // Cheap prefilter: blueprint receipts, contract completions, awards — plus the
@@ -3025,8 +3196,8 @@ export class MissionTracker extends EventEmitter {
       this.recordMissionComplete(c.missionId, c.title, c.ts, amount);
     }
     // Rebuild the witnessed-rep totals authoritatively from every in-window completion.
-    // Rebuilt (not incremented) so a re-verify can't double-count; only 4.8+ completions
-    // count (the wipe reset earlier rep). Each completion resolves through its own
+    // Rebuilt (not incremented) so a re-verify can't double-count; only REP_ERA+ completions
+    // count (5.0 rescaled the ladders, so earlier awards no longer measure the same thing). Each completion resolves through its own
     // CreateMarker contract key — the exact variant, so the award is the one that variant
     // pays — falling back to the rep-title index for the few that have no marker.
     // 🔑 Deduped by missionId as well as cleared. The log holds THREE completion signals per
@@ -3049,6 +3220,10 @@ export class MissionTracker extends EventEmitter {
         this.accrueForCompletion(c.missionId, c.title, c.missionId ? missionKeys.get(c.missionId) : null);
       }
     }
+    // This rebuild IS an era reset — it cleared every rep source and counted only this era's logs
+    // — so it settles the once-on-upgrade reset too. Without this a verify run before the reset
+    // would be followed by the reset clearing the 5.0 rep it had just rebuilt.
+    this.repEra = REP_ERA;
     this.saveState();
     this.emit("change");
     // Diagnostic: receipts we witnessed but couldn't tie to a dataset item (so they
@@ -3062,6 +3237,93 @@ export class MissionTracker extends EventEmitter {
       console.warn(`[verify] ${unresolved.length} received blueprint(s) not in the dataset:`, unresolved);
     }
     return { files, receipts, added, restored, skipped, unresolved };
+  }
+
+  /**
+   * 🔴 THE ONE-TIME 5.0 REP RESET (Sub, 2026-12-20). 5.0 rescaled every reputation ladder, so rep
+   * this app summed or scanned before it reads as a much higher rank than the player holds. On the
+   * first start of a build that knows this, clear it, rebuild what THIS era has earned, and tell
+   * the player once.
+   *
+   * Clears the witnessed totals, their exactly-once guard and the REP-page scans — every source
+   * that stated an amount or a rank on the old ladder. `inferredRank` is NOT touched: it is the
+   * highest rank a giver has OFFERED work at (shown as "Your rank" / `reachedRank`), a rank index
+   * rather than an amount, so the rescale did not inflate it the way it inflated the totals. The
+   * brief named the totals and the scans; whether 5.0 also moved players' ranks is unverified.
+   *
+   * 🔑 Two guarantees, and each is a test in `test:repera`:
+   *   · It cannot run twice. `repEra` is absent from every pre-5.0 state file and this method is
+   *     the only thing (besides a verify, which is itself a full rebuild) that writes it.
+   *   · It does not wipe 5.0-era rep. Rep a 0.1.51 install already credited on 5.0 is rebuilt from
+   *     the 5.0 logs still on disk, header-first so the hundreds of older logs cost a page each. A
+   *     5.0 completion whose log the player has since deleted cannot be recovered by anything, and
+   *     the notice says how it fills back in.
+   *
+   * Does nothing without a dataset: the rebuild could resolve no award, and the reset would then
+   * spend itself having credited nothing. The next start tries again.
+   */
+  resetRepForEra(paths: string[]): { reset: boolean; cleared: number; rebuilt: number } {
+    if (!this.repEraResetDue()) return { reset: false, cleared: 0, rebuilt: 0 };
+    const cleared = this.repWitnessed.size + this.repScanned.size;
+    this.repWitnessed.clear();
+    this.repAccruedMissionIds.clear();
+    this.repScanned.clear();
+    // Same harvest as verifyFromLogs' rep half: every marker's contract key, then every completion,
+    // credited through the same exactly-once accrual. Kept to rep alone — a startup pass must not
+    // rewrite the collection or the history.
+    const missionKeys = new Map<string, string>();
+    const completions: { missionId: string | null; title: string | null }[] = [];
+    for (const p of paths) {
+      const gate = logHeaderGate(p);
+      if (!gate || !gate.live || !inRepEra(gate.family)) continue;
+      for (const line of readLines(p)) {
+        if (!line.includes("CreateMarker") && !line.includes("Contract Complete:")) continue;
+        const ev = parseMissionEvent(parseLine(line));
+        if (ev?.kind === "marker") missionKeys.set(ev.missionId, ev.contractKey);
+        else if (ev?.kind === "contractComplete") completions.push({ missionId: ev.missionId, title: ev.title });
+      }
+    }
+    for (const c of completions) {
+      this.accrueForCompletion(c.missionId, c.title, c.missionId ? missionKeys.get(c.missionId) : null);
+    }
+    this.repEra = REP_ERA;
+    // Only a player who HAD rep to lose is told. A profile that never recorded any has nothing to
+    // explain, and a notice about nothing teaches people to dismiss notices.
+    if (cleared > 0) this.repResetNotice = true;
+    this.saveState();
+    this.emit("change");
+    return { reset: true, cleared, rebuilt: this.repAccruedMissionIds.size };
+  }
+
+  /** Career-board generator -> the game's guild slug, from `data/guild-contracts.json`. Read once,
+   *  lazily; a missing or unreadable file just means no guild rule applies (the player is asked). */
+  private guildGenerators: Record<string, string> | null = null;
+  private guildOfGenerator(generatorClass: string): string | null {
+    if (!this.guildGenerators) {
+      try {
+        const j = JSON.parse(readFileSync(join(this.dataDir, "guild-contracts.json"), "utf8"));
+        this.guildGenerators = j && typeof j.generators === "object" && j.generators ? j.generators : {};
+      } catch {
+        this.guildGenerators = {};
+      }
+    }
+    return this.guildGenerators![generatorClass] ?? null;
+  }
+
+  /** Whether resetRepForEra would do anything. The caller checks this BEFORE gathering log paths:
+   *  that scan walks the log folder's siblings, and on every start after the first it is wasted
+   *  work on the startup path (in the sidecar test it blocked startup past the first data check). */
+  repEraResetDue(): boolean {
+    if (this.repEra != null && inRepEra(this.repEra)) return false;
+    return !!this.dataset;
+  }
+
+  /** The player read the 5.0 rep-reset notice. */
+  dismissRepResetNotice(): void {
+    if (!this.repResetNotice) return;
+    this.repResetNotice = false;
+    this.saveState();
+    this.emit("change");
   }
 
   /** Manual owned/not-owned override (seeds pre-existing inventory the log can't see). */
@@ -3457,6 +3719,10 @@ export class MissionTracker extends EventEmitter {
    *  the route — and it reads the same getter the blueprint receipt and the event journal entry
    *  do, so the three can never disagree about what environment the player is in. */
   get envIsLiveForScan(): boolean { return this.isLiveEnv; }
+
+  /** The game server the log belongs to ("PUB", "PTU", "EPTU"…), or null while unknown (= LIVE).
+   *  PTU MODE: every upload gate and the sync snapshot read this; see game-env.ts. */
+  get gameEnv(): string | null { return this.logEnv; }
 
   /**
    * Re-baseline one giver's standing from a scan of the in-game REP page.
@@ -4601,6 +4867,10 @@ export class MissionTracker extends EventEmitter {
     }
     // Earned in-game (an observed receipt, incl. a variant) — most specific.
     if (matchesPoolName(poolName, this.observed)) return { owned: true, source: "in-game" };
+    // PTU MODE: received on the test server being read right now. Shown only while on that
+    // server; back on LIVE this list is not consulted at all.
+    const ptu = this.ptuGotForCurrentEnv();
+    if (ptu && matchesPoolName(poolName, ptu.keys())) return { owned: true, source: "ptu" };
     // Confirmed at the fabricator. Ranked ABOVE a plain manual tick because the game was
     // displaying the item at the time, and below an actual receipt, which is proof.
     if (matchesPoolName(poolName, this.fabOwned)) return { owned: true, source: "fab" };
@@ -5146,6 +5416,8 @@ export class MissionTracker extends EventEmitter {
       // with whether blueprints are actually being recorded.
       logEnv: this.logEnv,
       envIsLive: this.isLiveEnv,
+      repResetNotice: this.repResetNotice,
+      ptuUnlockCount: this.ptuGotForCurrentEnv()?.size ?? 0,
       contractKey: key,
       title: mission?.title ?? tracked?.title ?? null,
       generator: tracked?.generator ?? mission?.generatorClass ?? null,
@@ -5221,7 +5493,11 @@ export class MissionTracker extends EventEmitter {
             aUecPerHour: this.completionRate(),
             timesCompleted: key ? this.completedKeys.get(contractKeyOf(key)) ?? null : null,
             poolProgress: total > 0 ? { owned, total } : null,
-            classification: classifyMission({ generatorClass: mission?.generatorClass, missionType: mission?.missionType }),
+            classification: classifyMission({
+              generatorClass: mission?.generatorClass,
+              missionType: mission?.missionType,
+              guild: mission?.generatorClass ? this.guildOfGenerator(mission.generatorClass) : null,
+            }),
           }
         : null,
       selectedId: this.selectedMissionId,
@@ -5285,6 +5561,8 @@ export class MissionTracker extends EventEmitter {
     load("repWitnessed", () => { this.repWitnessed = new Map(Object.entries(data.repWitnessed ?? {})); });
     load("repAccruedMissionIds", () => { this.repAccruedMissionIds = new Set(data.repAccruedMissionIds ?? []); });
     load("repScanned", () => { this.repScanned = new Map(Object.entries(data.repScanned ?? {})); });
+    load("repEra", () => { this.repEra = typeof data.repEra === "string" ? data.repEra : null; });
+    load("repResetNotice", () => { this.repResetNotice = data.repResetNotice === true; });
     load("completedTitles", () => { this.completedTitles = new Map(Object.entries(data.completedTitles ?? {})); });
     load("completedKeys", () => { this.completedKeys = new Map(Object.entries(data.completedKeys ?? {})); });
     // 🔴 REPAIR THE DOUBLE-COUNTED HISTORY ALREADY ON DISK. The insert-side dedupe below only
@@ -5320,6 +5598,8 @@ export class MissionTracker extends EventEmitter {
       repWitnessed: Object.fromEntries(this.repWitnessed),
       repAccruedMissionIds: [...this.repAccruedMissionIds],
       repScanned: Object.fromEntries(this.repScanned),
+      repEra: this.repEra ?? undefined,
+      repResetNotice: this.repResetNotice || undefined,
       completedTitles: Object.fromEntries(this.completedTitles),
       completedKeys: Object.fromEntries(this.completedKeys),
       observedAt: Object.fromEntries(this.observedAt),
