@@ -69,10 +69,22 @@ check("an empty shape segment (the renamed intro) reads as 1 and 1", s9.pickups 
 // ── The ladder ────────────────────────────────────────────────────────────────────────────
 console.log("\n── the ladder ──");
 check("a fresh account is Trainee", rungAt(0).current.name === "Trainee" && rungAt(0).next?.name === "Rookie");
-check("249 rep is still Rookie", rungAt(249).current.name === "Rookie");
-check("250 rep is Junior", rungAt(250).current.name === "Junior");
+check("499 rep is still Rookie", rungAt(499).current.name === "Rookie");
+check("500 rep is Junior", rungAt(500).current.name === "Junior");
 check("Master is the top rung", rungAt(999_999).current.name === "Master" && rungAt(999_999).next === null);
 check("the ladder ascends", HAULING_LADDER.every((r, i) => i === 0 || r.minRep > HAULING_LADDER[i - 1].minRep));
+{
+  // 🔴 The copy must BE the shipped scope. It sat on 4.9 numbers through the 5.0 dataset update
+  // (Member 5250 against the game's 950) because nothing compared the two.
+  const shipped = (JSON.parse(readFileSync("data/rep-scopes.json", "utf8")).scopes.Hauling.ranks as
+    { minRep: number; name: string }[])
+    .filter((r) => r.name !== "Not Eligible")
+    .sort((a, b) => a.minRep - b.minRep)
+    .map((r) => `${r.name}:${r.minRep}`).join(" ");
+  const ours = HAULING_LADDER.map((r) => `${r.name}:${r.minRep}`).join(" ");
+  check("HAULING_LADDER is the shipped Hauling scope, rung for rung", ours === shipped,
+    `[ours ${ours} | shipped ${shipped}]`);
+}
 
 // ── Effort, and the regime split ──────────────────────────────────────────────────────────
 console.log("\n── effort ──");
@@ -116,11 +128,11 @@ const pool: AdvisorContract[] = [
   mk({ key: "B_master", rank: "Master", rep: 8000, payout: 300_000 }),
   mk({ key: "C_junior", rank: "Junior", rep: 500, payout: 60_000 }),
 ];
-const asJunior = rankContracts(pool, { rep: 250, goal: "rep" });
+const asJunior = rankContracts(pool, { rep: 500, goal: "rep" });   // a 5.0 Junior
 check("the locked Master contract sorts last", asJunior[asJunior.length - 1].contract.key === "B_master");
 check("...and is flagged, not hidden", asJunior.find((r) => r.contract.key === "B_master")!.locked);
 check("the best unlocked contract leads", asJunior[0].contract.key === "C_junior");
-check("dropping locked rows works", rankContracts(pool, { rep: 250, includeLocked: false }).length === 2);
+check("dropping locked rows works", rankContracts(pool, { rep: 500, includeLocked: false }).length === 2);
 check("no standing given means nothing is locked", rankContracts(pool, {}).every((r) => !r.locked));
 
 const byMoney = rankContracts([mk({ key: "cheap", rep: 8000, payout: 1000 }), mk({ key: "rich", rep: 1, payout: 900_000 })], { goal: "money" });
@@ -137,13 +149,14 @@ check("mission type filters", rankContracts(pool, { missionType: "Hauling - Stel
 
 // ── Climb ─────────────────────────────────────────────────────────────────────────────────
 console.log("\n── climb to the next rung ──");
-const climb = climbToNextRung(mk({ rep: 500 }), 250, "manual");
-check("Junior->Member needs 5000 rep", climb.repNeeded === 5000 && climb.to?.name === "Member");
-check("...which is 10 runs at 500 a go", climb.runs === 10);
-check("manual reports boxes, never seconds", climb.boxes === 80 && climb.seconds === null);
-const climbAuto = climbToNextRung(mk({ rep: 500 }), 250, "auto");
-check("auto reports seconds too", climbAuto.seconds === 10 * (2 * 120 + 2 * 40));
-check("a zero-rep contract climbs nothing", climbToNextRung(mk({ rep: 0 }), 250, "auto").runs === null);
+// 5.0 ladder: Junior opens at 500, Member at 950.
+const climb = climbToNextRung(mk({ rep: 50 }), 500, "manual");
+check("Junior->Member needs 450 rep", climb.repNeeded === 450 && climb.to?.name === "Member");
+check("...which is 9 runs at 50 a go", climb.runs === 9);
+check("manual reports boxes, never seconds", climb.boxes === 72 && climb.seconds === null);
+const climbAuto = climbToNextRung(mk({ rep: 50 }), 500, "auto");
+check("auto reports seconds too", climbAuto.seconds === 9 * (2 * 120 + 2 * 40));
+check("a zero-rep contract climbs nothing", climbToNextRung(mk({ rep: 0 }), 500, "auto").runs === null);
 check("at the top there is nowhere to climb", climbToNextRung(mk(), 999_999, "auto").to === null);
 
 // ══ Against the shipped datasets ══════════════════════════════════════════════════════════

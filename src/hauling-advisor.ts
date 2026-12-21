@@ -70,8 +70,13 @@ export interface HaulingRung {
 }
 
 /**
- * Verbatim from the `Hauling` scope in `data/rep-scopes.json` (4.9.0-LIVE.12248363), minus the
+ * Verbatim from the `Hauling` scope in `data/rep-scopes.json` (5.0.0-LIVE.13468618), minus the
  * "Not Eligible" rung at -1000 which no hauler is ever on.
+ *
+ * 🔴 5.0 MOVED EVERY BOUNDARY ABOVE TRAINEE, mostly DOWN (Member 5250 -> 950, Master 237750 ->
+ * 16600), and this copy sat on the 4.9 numbers after the dataset had moved: the advisor put
+ * players on the wrong rung and locked contracts they could already take. `test:advisor` now
+ * asserts the copy equals the shipped scope, so the next patch fails there instead.
  *
  * 🔑 THIS IS THE ACCESS GATE, and finding it settles an open question. The `rank` field on the
  * mission records is NOT the gate — it is null for 402 of 853 keys, 0 for most of the rest, and
@@ -81,12 +86,12 @@ export interface HaulingRung {
  */
 export const HAULING_LADDER: readonly HaulingRung[] = [
   { name: "Trainee", minRep: 0 },
-  { name: "Rookie", minRep: 50 },
-  { name: "Junior", minRep: 250 },
-  { name: "Member", minRep: 5250 },
-  { name: "Experienced", minRep: 27750 },
-  { name: "Senior", minRep: 77750 },
-  { name: "Master", minRep: 237750 },
+  { name: "Rookie", minRep: 200 },
+  { name: "Junior", minRep: 500 },
+  { name: "Member", minRep: 950 },
+  { name: "Experienced", minRep: 2650 },
+  { name: "Senior", minRep: 7400 },
+  { name: "Master", minRep: 16600 },
 ];
 
 /** The rung a standing sits on, and the one above it (null at the top). */
