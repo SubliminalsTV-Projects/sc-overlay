@@ -1,4 +1,34 @@
 {
+  "0.1.52": {
+    "date": "2026-12-21T01:46:38Z",
+    "notes": [
+      {
+        "kind": "improved",
+        "label": "Reputation starts fresh for 5.0",
+        "text": "5.0 rescaled every reputation ladder, so the rep the app saved from 4.10 no longer lines up with the game. The first time you open this version, the app clears your 4.10 rep one time and tells you so. It never touches rep you earned in 5.0.\n\nIt fills back in two ways. Every mission you finish in 5.0 adds an estimate, and the opt-in REP page scan reads your exact standing."
+      },
+      {
+        "kind": "improved",
+        "label": "REP page scan reads the 5.0 page",
+        "text": "The REP page scan now reads the 5.0 REP page, including the new rank names like Applicant and Contractor. It reads the rank tile that is lit up, not the word under the faction name, because that word is the faction's attitude toward you, not your rank."
+      },
+      {
+        "kind": "improved",
+        "label": "Hauling advisor knows 5.0",
+        "text": "The hauling advisor now counts 5.0's Covalex hauls from the Career Board, and it uses 5.0's new hauling ranks. For example, Member now takes 950 rep instead of 5,250."
+      },
+      {
+        "kind": "improved",
+        "label": "More missions sorted for you",
+        "text": "Shubin, Adagio and Cornerstone Career Board contracts now count as no-combat, using the game's own guild list. Mercenary guild contracts still ask you, because the game data can't tell foot combat from ship combat."
+      },
+      {
+        "kind": "fixed",
+        "label": "Mining Scanner accepts 1,600",
+        "text": "A scan reading of exactly 1,600 (one Savrilium) now counts. Everything else under 2,000 is still treated as a misread."
+      }
+    ]
+  },
   "0.1.51": {
     "date": "2026-12-20T16:57:09Z",
     "notes": [
